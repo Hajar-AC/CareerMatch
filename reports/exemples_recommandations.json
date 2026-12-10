@@ -1,0 +1,146 @@
+{
+  "E1_metier_declare": [
+    {
+      "candidat": "0",
+      "competences": [
+        "ansible",
+        "kubernetes",
+        "terraform",
+        "data analysis",
+        "python",
+        "c++",
+        "java",
+        "aws",
+        "azure",
+        "communication",
+        "teamwork"
+      ],
+      "metier_reel": [
+        "Computer Systems Engineers/Architects"
+      ],
+      "top5": [
+        "Blockchain Engineers",
+        "Information Security Engineers",
+        "Computer and Information Research Scientists",
+        "Penetration Testers",
+        "Software Developers"
+      ]
+    },
+    {
+      "candidat": "604",
+      "competences": [
+        "javascript",
+        "linux",
+        "magento",
+        "mysql",
+        "php",
+        "java",
+        "gitlab ci",
+        "communication",
+        "team management"
+      ],
+      "metier_reel": [
+        "Software Developers"
+      ],
+      "top5": [
+        "Online Merchants",
+        "Information Technology Project Managers",
+        "Web Administrators",
+        "Video Game Designers",
+        "Computer and Information Systems Managers"
+      ]
+    },
+    {
+      "candidat": "1212",
+      "competences": [
+        "angular",
+        "c++",
+        "hibernate",
+        "java",
+        "javascript",
+        "mysql",
+        "php",
+        "spring",
+        "sql",
+        "programming languages",
+        "web development",
+        "netbeans",
+        "symfony",
+        "communication",
+        "teamwork"
+      ],
+      "metier_reel": [
+        "Software Developers",
+        "Web Developers"
+      ],
+      "top5": [
+        "Web Developers",
+        "Computer Programmers",
+        "Video Game Designers",
+        "Computer Network Architects",
+        "Management Analysts"
+      ]
+    },
+    {
+      "candidat": "1817",
+      "competences": [
+        "c++",
+        "git",
+        "javascript",
+        "jquery",
+        "linux",
+        "mysql",
+        "php",
+        "sql",
+        "talend",
+        "abap",
+        "c programming language",
+        "sap",
+        "c",
+        "communication",
+        "problem solving"
+      ],
+      "metier_reel": [
+        "Software Developers"
+      ],
+      "top5": [
+        "Computer Programmers",
+        "Video Game Designers",
+        "Software Developers",
+        "Web Developers",
+        "Software Quality Assurance Analysts and Testers"
+      ]
+    },
+    {
+      "candidat": "2424",
+      "competences": [
+        "aws",
+        "angular",
+        "drupal",
+        "elasticsearch",
+        "git",
+        "linux",
+        "mysql",
+        "php",
+        "react",
+        "sql",
+        "symfony",
+        "programming",
+        "web development",
+        "javascript",
+        "python"
+      ],
+      "metier_reel": [
+        "Software Developers",
+        "Web Developers"
+      ],
+      "top5": [
+        "Web Developers",
+        "Blockchain Engineers",
+        "Computer Programmers",
+        "Computer Network Architects",
+        "Web and Digital Interface Designers"
+      ]
+    }
+  ]
+}

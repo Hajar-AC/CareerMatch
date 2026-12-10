@@ -1,0 +1,33 @@
+O*NET : 910 métiers, 8645 technologies, 31188 liens métier-techno
+Pseudo-candidats O*NET : train 136502 | tune 27237 | ltr 27237 | val 13655
+  random           entraîné en   0.0s
+  popularity       entraîné en   0.0s
+  cb_tfidf         entraîné en   0.4s
+  cb_competences   entraîné en   0.0s
+  cf_itemknn       entraîné en   0.2s
+  cf_als           entraîné en   7.4s
+   [DL] {'epoch': 1, 'loss': 5.024789632569285, 'val_ndcg10': 0.40392546245633437}
+   [DL] {'epoch': 2, 'loss': 3.8932835681557463, 'val_ndcg10': 0.479046794943214}
+   [DL] {'epoch': 3, 'loss': 3.5250004432613276, 'val_ndcg10': 0.523978014377602}
+   [DL] {'epoch': 4, 'loss': 3.2957125758340866, 'val_ndcg10': 0.5483627141919475}
+   [DL] {'epoch': 5, 'loss': 3.136643059707712, 'val_ndcg10': 0.56021886987899}
+   [DL] {'epoch': 6, 'loss': 3.0039112532270345, 'val_ndcg10': 0.5737734445081069}
+   [DL] {'epoch': 7, 'loss': 2.9007459765233317, 'val_ndcg10': 0.5816539887725544}
+   [DL] {'epoch': 8, 'loss': 2.834868266705417, 'val_ndcg10': 0.5838273156791589}
+  dl_two_tower     entraîné en  81.6s
+  hybride, poids appris : {'cb_tfidf': 0.149, 'cb_competences': 0.0, 'cf_itemknn': 0.035, 'cf_als': 0.084, 'dl_two_tower': 0.732, 'popularity': 0.0}
+  ml_lambdamart    entraîné en  62.1s, 167 arbres
+
+Validation interne O*NET (pseudo-candidats) :
+         modele                 famille  HR@1  HR@10  NDCG@10   MRR  Couverture@10
+         random               Référence 0.004  0.042    0.005 0.023          1.000
+     popularity              Popularité 0.059  0.171    0.055 0.102          0.011
+       cb_tfidf           Content-based 0.419  0.714    0.462 0.517          1.000
+ cb_competences           Content-based 0.088  0.318    0.116 0.160          0.957
+     cf_itemknn Collaborative filtering 0.408  0.694    0.446 0.500          0.996
+         cf_als Collaborative filtering 0.336  0.587    0.374 0.419          0.999
+   dl_two_tower           Deep learning 0.544  0.808    0.584 0.635          1.000
+hybrid_weighted                 Hybride 0.595  0.829    0.615 0.675          1.000
+  ml_lambdamart  Machine learning (LTR) 0.602  0.808    0.609 0.674          1.000
+
+Modèles sauvegardés dans /home/claude/CareerMatch/artifacts (279s)

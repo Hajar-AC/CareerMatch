@@ -1,0 +1,85 @@
+role,code,onet_title,score,valide
+software engineer,15-1252.00,Software Developers,0.922862470149994,auto
+it director,11-3021.00,Computer and Information Systems Managers,0.9024215936660768,auto
+full stack developer,15-1252.00,Software Developers,0.8252844214439392,oui
+project manager,13-1082.00,Project Management Specialists,0.9536347389221193,auto
+technical lead,15-1252.00,Software Developers,0.5939766764640808,oui
+digital project manager,15-1299.09,Information Technology Project Managers,0.8882615566253662,oui
+business analyst,13-1111.00,Management Analysts,0.9999999403953552,
+frontend developer,15-1254.00,Web Developers,0.8027254939079285,oui
+engineering manager,11-9041.00,Architectural and Engineering Managers,0.9618887901306152,auto
+backend developer,15-1252.00,Software Developers,0.8187578320503235,oui
+data scientist,15-2051.00,Data Scientists,0.9747788906097412,auto
+devops engineer,15-1299.08,Computer Systems Engineers/Architects,0.8413983583450317,oui
+system administrator,15-1244.00,Network and Computer Systems Administrators,0.9528295993804932,auto
+mobile developer,15-1252.00,Software Developers,0.8716663122177124,oui
+data analyst,15-2051.01,Business Intelligence Analysts,0.7860482335090637,oui
+product manager,11-3021.00,Computer and Information Systems Managers,0.9999998211860656,
+it architect,15-1241.00,Computer Network Architects,0.9360015988349916,auto
+network administrator,15-1244.00,Network and Computer Systems Administrators,0.9675341844558716,auto
+digital marketing,13-1161.00,Market Research Analysts and Marketing Specialists,0.921153724193573,auto
+sales,11-2022.00,Sales Managers,0.7473518252372742,
+technical project manager,15-1299.09,Information Technology Project Managers,0.932291865348816,auto
+ux ui designer,15-1255.00,Web and Digital Interface Designers,0.9111121296882628,auto
+embedded systems developer,15-1252.00,Software Developers,0.9536899328231812,auto
+cybersecurity specialist,15-1212.00,Information Security Analysts,0.9999999403953552,oui
+lead qa,15-1253.00,Software Quality Assurance Analysts and Testers,0.9319888949394226,auto
+product owner,15-1299.09,Information Technology Project Managers,0.7765269875526428,oui
+electronics engineer,17-2072.00,"Electronics Engineers, Except Computer",0.9999998211860656,oui
+technical support,15-1232.00,Computer User Support Specialists,0.9133177995681764,auto
+cto,11-3021.00,Computer and Information Systems Managers,0.7427041530609131,oui
+digital design,15-1255.00,Web and Digital Interface Designers,0.8735501766204834,oui
+qa tester,15-1253.00,Software Quality Assurance Analysts and Testers,0.8097192049026489,oui
+data engineer,15-1243.00,Database Architects,1.0,oui
+technician,15-1232.00,Computer User Support Specialists,1.0000001192092896,oui
+tech recruiter,13-1071.00,Human Resources Specialists,0.9424160718917848,auto
+machine learning engineer,15-2051.00,Data Scientists,0.9999999403953552,oui
+mechanical engineer,17-2141.00,Mechanical Engineers,0.9999999403953552,auto
+infrastructure architect,15-1243.00,Database Architects,0.9999998807907104,auto
+database administrator,15-1242.00,Database Administrators,0.937227725982666,auto
+graphic developer,15-1252.00,Software Developers,0.720446765422821,oui
+network engineer,15-1241.00,Computer Network Architects,1.0000001192092896,oui
+sre (site reliability engineer),15-1299.08,Computer Systems Engineers/Architects,0.8874661922454834,oui
+product designer,15-1255.00,Web and Digital Interface Designers,1.0,oui
+talent acquisition manager,11-3121.00,Human Resources Managers,1.0000001192092896,auto
+system engineer,15-1299.08,Computer Systems Engineers/Architects,1.0000001192092896,oui
+scrum master,15-1299.09,Information Technology Project Managers,1.0,auto
+hardware engineer,17-2061.00,Computer Hardware Engineers,1.0000001192092896,auto
+trainer,13-1151.00,Training and Development Specialists,1.0,oui
+game developer,15-1252.00,Software Developers,1.0000001192092896,oui
+firmware engineer,15-1252.00,Software Developers,1.0,oui
+infrastructure manager,11-3021.00,Computer and Information Systems Managers,0.8745854496955872,oui
+integrator (html/css),15-1254.00,Web Developers,0.498779684305191,oui
+fpga engineer,17-2061.00,Computer Hardware Engineers,0.5989266633987427,oui
+energy manager,51-8013.00,Power Plant Operators,1.0,auto
+automation engineer,17-2199.05,Mechatronics Engineers,1.0000001192092896,
+support technician,15-1231.00,Computer Network Support Specialists,0.9999999403953552,auto
+electronics manager,11-9041.00,Architectural and Engineering Managers,0.8145371675491333,oui
+soc engineer,15-1212.00,Information Security Analysts,0.6974965929985046,oui
+sap developer,15-1252.00,Software Developers,0.7629989385604858,oui
+cpo/head of product,11-3021.00,Computer and Information Systems Managers,0.4610742628574371,oui
+production engineer,15-1244.00,Network and Computer Systems Administrators,0.9999997615814208,
+technical services manager,11-3021.00,Computer and Information Systems Managers,1.0,auto
+ai engineer,15-2051.00,Data Scientists,0.8042668104171753,oui
+cybersecurity engineer,15-1212.00,Information Security Analysts,1.0,oui
+application engineer,15-1252.00,Software Developers,1.0,oui
+agile coach,15-1299.09,Information Technology Project Managers,0.5795570611953735,oui
+analog design engineer,17-2072.00,"Electronics Engineers, Except Computer",0.9999999403953552,oui
+vp engineering,11-9041.00,Architectural and Engineering Managers,0.7462892532348633,oui
+chief data officer (cdo),11-3021.00,Computer and Information Systems Managers,0.687473714351654,oui
+technical referent,15-1252.00,Software Developers,0.5167611241340637,oui
+embedded system engineer,15-1252.00,Software Developers,0.8904110789299011,oui
+field application engineer,15-1252.00,Software Developers,0.8705672025680542,oui
+moa project manager,13-1082.00,Project Management Specialists,,ajout
+qa / test engineer,15-1253.00,Software Quality Assurance Analysts and Testers,,ajout
+asic engineer,17-2061.00,Computer Hardware Engineers,,ajout
+software manager,11-3021.00,Computer and Information Systems Managers,,ajout
+service delivery manager,11-3021.00,Computer and Information Systems Managers,,ajout
+energy engineer,17-2199.03,"Energy Engineers, Except Wind and Solar",,ajout
+power electronics engineer,17-2071.00,Electrical Engineers,,ajout
+dft engineer (design for test),17-2061.00,Computer Hardware Engineers,,ajout
+materials engineer,17-2131.00,Materials Engineers,,ajout
+optronics engineer,17-2199.07,Photonics Engineers,,ajout
+ic verification engineer,17-2061.00,Computer Hardware Engineers,,ajout
+pcb designer,17-3012.00,Electrical and Electronics Drafters,,ajout
+embedded linux engineer,15-1252.00,Software Developers,,ajout

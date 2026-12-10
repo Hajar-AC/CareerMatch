@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CareerMatch — recommandation de métiers O*NET</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo">CM</span><div><h1>CareerMatch</h1><p>Recommandation de métiers O*NET — entraîné sur O*NET, évalué sur JTH</p></div></div>
+  <nav>
+    <button class="tab active" data-tab="reco">Mes recommandations</button>
+    <button class="tab" data-tab="jth">Démo candidats JTH</button>
+    <button class="tab" data-tab="eval">Évaluation des modèles</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ======================= RECOMMANDATIONS ======================= -->
+  <section id="reco" class="panel active">
+    <div class="grid">
+      <aside class="card input">
+        <h2>Votre profil</h2>
+        <label for="skills">Compétences (séparées par des virgules)</label>
+        <textarea id="skills" rows="6" placeholder="python, docker, kubernetes, sql, communication, travail en équipe">python, django, postgresql, docker, git, linux, react, communication, teamwork</textarea>
+        <div class="or">ou</div>
+        <label class="file">
+          <input type="file" id="cv" accept=".pdf,.docx,.txt">
+          <span id="cvName">Importer un CV (PDF, DOCX, TXT)</span>
+        </label>
+        <label for="model">Méthode de recommandation</label>
+        <select id="model"></select>
+        <p class="hint" id="modelDesc"></p>
+        <label for="k">Nombre de métiers : <b id="kVal">10</b></label>
+        <input type="range" id="k" min="3" max="20" value="10">
+        <button class="primary" id="go">Recommander</button>
+        <div id="profile" class="profile"></div>
+      </aside>
+      <div id="results" class="results"><div class="empty">Entrez vos compétences ou importez un CV.</div></div>
+    </div>
+  </section>
+
+  <!-- ======================= DEMO JTH ======================= -->
+  <section id="jth" class="panel">
+    <div class="card">
+      <div class="row between">
+        <div><h2>Candidats réels du jeu JTH</h2>
+          <p class="hint">Le modèle ne voit que les compétences. Le métier réel du candidat (vérité terrain) sert à vérifier la recommandation.</p></div>
+        <div class="row"><select id="jthModel"></select><button id="reload">Autres candidats</button></div>
+      </div>
+      <div id="jthList" class="chips-list"></div>
+    </div>
+    <div id="jthResult"></div>
+  </section>
+
+  <!-- ======================= EVALUATION ======================= -->
+  <section id="eval" class="panel">
+    <div class="card">
+      <h2>Résultats sur JTH</h2>
+      <p class="hint">Tous les modèles sont entraînés uniquement sur O*NET. JTH sert seulement à l'évaluation.
+        <b>E1</b> : le métier déclaré du candidat. <b>E2</b> : les métiers des offres où il a obtenu un envoi de CV, un entretien ou une offre.</p>
+      <div class="row"><select id="scenario"></select><select id="metric"></select></div>
+      <div id="bars" class="bars"></div>
+      <div id="evalTable" class="table-wrap"></div>
+    </div>
+    <div class="card">
+      <h2>Validation interne sur O*NET (pseudo-candidats)</h2>
+      <div id="onetTable" class="table-wrap"></div>
+      <div id="weights"></div>
+    </div>
+  </section>
+</main>
+<footer>CareerMatch — fusion de Job_Recomd et CareerMatch · données O*NET 31.0 et JTH</footer>
+<script src="app.js"></script>
+</body>
+</html>

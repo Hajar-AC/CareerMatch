@@ -1,0 +1,85 @@
+{
+  "entrainement": "O*NET 31.0 uniquement (pseudo-candidats générés depuis les fiches métiers)",
+  "n_metiers": 910,
+  "n_technologies": 8645,
+  "pseudo_candidats": {
+    "train": 136502,
+    "tune": 27237,
+    "ltr": 27237,
+    "val": 13655
+  },
+  "poids_hybride": {
+    "cb_tfidf": 0.098,
+    "cb_competences": 0.0,
+    "cf_itemknn": 0.047,
+    "cf_als": 0.069,
+    "dl_two_tower": 0.773,
+    "popularity": 0.013
+  },
+  "dl_historique": [
+    {
+      "epoch": 1,
+      "loss": 5.197573401793772,
+      "val_ndcg10": 0.3398995545751726
+    },
+    {
+      "epoch": 2,
+      "loss": 4.220411434737536,
+      "val_ndcg10": 0.4207603419196297
+    },
+    {
+      "epoch": 3,
+      "loss": 3.9218030008133917,
+      "val_ndcg10": 0.44309706454605713
+    },
+    {
+      "epoch": 4,
+      "loss": 3.736326455172178,
+      "val_ndcg10": 0.46764086563433
+    },
+    {
+      "epoch": 5,
+      "loss": 3.6055885910493557,
+      "val_ndcg10": 0.4835313490404089
+    },
+    {
+      "epoch": 6,
+      "loss": 3.4932526494240657,
+      "val_ndcg10": 0.49283241204125966
+    },
+    {
+      "epoch": 7,
+      "loss": 3.4056438972842704,
+      "val_ndcg10": 0.49735693906049383
+    },
+    {
+      "epoch": 8,
+      "loss": 3.3502000756470602,
+      "val_ndcg10": 0.4991953226844176
+    }
+  ],
+  "ltr_importance": {
+    "rank_dl_two_tower": 0.6029,
+    "hybrid": 0.11,
+    "tech_cover_frac": 0.0827,
+    "z_dl_two_tower": 0.0615,
+    "rank_cb_tfidf": 0.0222,
+    "occ_hot": 0.0162,
+    "z_cb_tfidf": 0.0161,
+    "rank_cf_itemknn": 0.0128,
+    "cand_n_tech": 0.0126,
+    "rank_cf_als": 0.0122,
+    "tech_cover_n": 0.007,
+    "occ_n_tech": 0.0067,
+    "z_cf_itemknn": 0.0066,
+    "z_popularity": 0.006,
+    "generic_fit": 0.0051,
+    "rank_popularity": 0.0046,
+    "rank_cb_competences": 0.0038,
+    "z_cf_als": 0.0037,
+    "z_cb_competences": 0.0035,
+    "occ_demand": 0.0027,
+    "cand_n_generic": 0.0011
+  },
+  "duree_s": 307.3
+}
