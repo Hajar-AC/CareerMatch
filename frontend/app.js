@@ -60,6 +60,8 @@ function renderProfile(p, el) {
   const rec = Object.keys(p.technologies_reconnues || {});
   el.innerHTML = `
     <div class="sec hint">Technologies reconnues dans O*NET (${rec.length})</div>${rec.map((s) => `<span class="chip blue">${esc(s)}</span>`).join("") || "—"}
+    ${Object.keys(p.equivalences || {}).length ? `<div class="sec hint" style="margin-top:8px">Absents d'O*NET, reliés à leur technologie de base</div>${Object.entries(p.equivalences).map(([s, t]) => `<span class="chip blue">${esc(s)} → ${esc(t.join(", "))}</span>`).join("")}` : ""}
+    ${p.methodes?.length ? `<div class="sec hint" style="margin-top:8px">Méthodes de travail (pas de technologie O*NET)</div>${p.methodes.map((s) => `<span class="chip">${esc(s)}</span>`).join("")}` : ""}
     <div class="sec hint" style="margin-top:8px">Compétences O*NET déduites</div>${(p.competences_onet || []).map((s) => `<span class="chip ok">${esc(s)}</span>`).join("") || "—"}
     ${p.non_reconnues?.length ? `<div class="sec hint" style="margin-top:8px">Non reconnues</div>${p.non_reconnues.map((s) => `<span class="chip">${esc(s)}</span>`).join("")}` : ""}`;
 }

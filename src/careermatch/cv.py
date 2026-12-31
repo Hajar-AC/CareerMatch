@@ -10,6 +10,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from .onet import OnetCatalog
+from .app_skills import strip_contact
 from .text import GENERIC_TO_ONET, _aliases, norm_skill
 
 ALLOWED_EXTENSIONS = {".pdf", ".docx", ".txt"}
@@ -33,7 +34,8 @@ def _lexicon(n_items: int, items: tuple[str, ...]) -> list[str]:
     multi = ["amazon web services", "microsoft azure", "google cloud platform", "power bi",
              "microsoft office", "machine learning", "deep learning", "react native",
              "embedded systems", "raspberry pi", "rest api", "project management",
-             "data analysis", "problem solving", "time management", "team management"]
+             "data analysis", "problem solving", "time management", "team management",
+             "google colab", "visual studio code", "vs code"]
     lex |= set(COMMON_TECH) | set(multi)
     lex |= {name for name in items if 1 <= len(name.split()) <= 2 and len(name) >= 3}
     return sorted(lex, key=len, reverse=True)
@@ -77,5 +79,5 @@ def extract_skills(text: str, cat: OnetCatalog) -> list[str]:
 def parse_cv(path: str | Path, cat: OnetCatalog) -> dict:
     text = extract_text(path)
     email = re.search(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", text)
-    return {"skills": extract_skills(text, cat), "email": email.group(0) if email else "",
+    return {"skills": extract_skills(strip_contact(text), cat), "email": email.group(0) if email else "",
             "n_caracteres": len(text)}

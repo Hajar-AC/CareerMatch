@@ -33,29 +33,31 @@ système hybride, learning-to-rank, écart de domaine.
 
 \medskip
 \begin{english}
-\noindent\textbf{Abstract.} Recommending occupations from a candidate's skills normally
-requires interaction histories for collaborative and supervised methods, which are not always
-available. We study the setting in which \emph{all} models are built from the O*NET~31.0
-knowledge base only (910 occupations, 35 skills, 8,645 technologies) and evaluated on real
-candidates from the JTH dataset. Eight methods are compared in a single pipeline: popularity,
-two content-based variants (TF-IDF, skill vector), two collaborative filtering variants
-(item-kNN, ALS factorization) applied to the occupation × technology matrix, a two-tower
-neural network, a weighted hybrid and a LightGBM LambdaMART re-ranker. Supervised methods are
-trained on pseudo-candidates generated from O*NET profiles. On 26,832 JTH candidates with a
+\noindent\textbf{Abstract.} Recommending occupations from a candidate's skills normally requires an interaction
+history for collaborative and supervised methods, which is not always available. We study the
+setting in which \emph{all} models are built from the O*NET~31.0 knowledge base alone
+(910 occupations, 35 skills, 8,645 technologies) and then evaluated on real candidates from the
+JTH dataset. Nine methods are compared in a single pipeline: popularity, two content-based
+variants (TF-IDF, skill vector), two collaborative filtering variants (item-kNN, ALS
+factorization) applied to the occupation × technology matrix, a two-tower neural network and a
+LightGBM LambdaMART re-ranker trained on pseudo-candidates generated from O*NET, a weighted
+hybrid, and a LightGCN graph neural network trained by link prediction on the
+occupation--technology--skill graph, without pseudo-candidates. On 26,832 JTH candidates with a
 known occupation (scenario E1), TF-IDF with pivoted length normalization obtains the best
 NDCG@10 (0.478, 95\% CI [0.47; 0.48]) and retrieves the true occupation in the top~10 for
-78.6\% of candidates, versus 65.6\% for popularity and 1.8\% at random. The hybrid (0.432)
-and LambdaMART (0.401) also beat popularity (paired tests significant after Bonferroni
-correction), but not TF-IDF. On 1,595 candidates evaluated through their successful
-applications (scenario E2), the ranking is the same. The ranking measured on O*NET
-pseudo-candidates is reversed (the hybrid and LambdaMART lead there): supervised models fit
-the synthetic distribution and generalize less well to real profiles. An ablation study shows
-that length normalization is the most decisive design choice (+62\% NDCG@10 for TF-IDF).
+78.6\% of candidates, versus 65.6\% for popularity and 1.8\% at random; the hybrid (0.432), the
+GNN (0.431) and LambdaMART (0.401) also beat popularity (paired tests significant after
+Bonferroni correction). On 1,595 candidates evaluated through their successful applications
+(scenario E2), the GNN obtains the best NDCG@10 (0.510), statistically tied with TF-IDF
+(0.496). The ranking measured on O*NET pseudo-candidates is reversed: models trained on these
+synthetic data lose 0.18 to 0.24 NDCG points on real candidates, whereas the GNN, which uses
+none, gains 0.09. An ablation study shows that length normalization is the most decisive design
+choice (+62\% NDCG@10 for TF-IDF).
 
 \smallskip
 \noindent\textbf{Keywords:} recommender systems, occupation recommendation, O*NET,
-content-based filtering, collaborative filtering, deep learning, hybrid recommender,
-learning to rank, domain shift.
+content-based filtering, collaborative filtering, deep learning, graph neural network,
+hybrid recommender, learning to rank, domain shift.
 \end{english}
 
 % ----------------------------------------------------------------------
@@ -890,7 +892,12 @@ dépôt associé : \url{https://github.com/Hajar-AC/CareerMatch}. Les scripts \t
 \texttt{ablation\_hybride.py} reproduisent tous les chiffres ; les graines aléatoires sont fixées. Un test automatique vérifie que le code
 d'entraînement ne lit jamais les fichiers JTH. Les bibliothèques principales sont
 scikit-learn, PyTorch et LightGBM. L'application web (Flask) permet d'obtenir des
-recommandations expliquées à partir d'une liste de compétences ou d'un CV. JTH est distribué
+recommandations expliquées à partir d'une liste de compétences ou d'un CV. Dans l'application
+seulement, les frameworks absents d'O*NET (Laravel, FastAPI, Next.js, Express\dots) sont reliés à
+la technologie O*NET sur laquelle ils reposent (PHP, Python, React, Node.js), les méthodes de
+travail (Agile, Scrum) ne sont pas rapprochées de logiciels homonymes, et les coordonnées du CV
+(e-mail, liens, téléphone) sont ignorées. Ce traitement n'intervient ni dans l'entraînement ni
+dans l'évaluation, dont les chiffres sont inchangés. JTH est distribué
 sous licence CC~BY-NC~4.0 et O*NET sous licence CC~BY~4.0.
 
 \appendix

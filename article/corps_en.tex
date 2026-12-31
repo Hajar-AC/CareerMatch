@@ -837,7 +837,11 @@ repository: \url{https://github.com/Hajar-AC/CareerMatch}. The scripts \texttt{t
 complementary analyses) and \texttt{ablation\_hybride.py} reproduce all figures; random seeds are fixed. An automated test
 checks that the training code never reads the JTH files. The main libraries are scikit-learn,
 PyTorch and LightGBM. The web application (Flask) produces explained recommendations from a
-list of skills or a résumé. JTH is distributed under the CC~BY-NC~4.0 license and O*NET under
+list of skills or a résumé. In the application only, frameworks absent from O*NET (Laravel,
+FastAPI, Next.js, Express\dots) are linked to the O*NET technology they build on (PHP, Python,
+React, Node.js), work methods (Agile, Scrum) are not matched to software with the same name, and
+the résumé's contact details (e-mail, links, phone) are ignored. This processing plays no part in
+training or evaluation, whose figures are unchanged. JTH is distributed under the CC~BY-NC~4.0 license and O*NET under
 CC~BY~4.0.
 
 \appendix

@@ -76,3 +76,13 @@ def test_api():
     r = c.post("/api/recommend/cv", data={"cv": (BytesIO(b"Developpeur Python, Django, Docker, SQL"), "cv.txt")},
                content_type="multipart/form-data")
     assert r.status_code == 200 and "python" in r.json["cv"]["skills"]
+
+
+def test_app_skills_equivalences_and_contact():
+    """Nettoyage propre à l'application (n'intervient pas dans l'évaluation)."""
+    from careermatch.app_skills import prepare_skills, strip_contact
+    skills, equiv, methods = prepare_skills(["Laravel", "Next.js", "Express.js", "Agile", "python"])
+    assert equiv["laravel"] == ["php"] and "react" in equiv["next"] and equiv["express"] == ["node"]
+    assert methods == ["agile"] and "agile" not in skills and "python" in skills
+    t = strip_contact("LinkedIn: linkedin.com/in/x | GitHub: github.com/x | a.b@gmail.com | +212 707 729 522 Skills: Git, GitHub")
+    assert "linkedin" not in t.lower() and "@" not in t and "GitHub" in t

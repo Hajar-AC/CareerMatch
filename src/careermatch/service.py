@@ -14,6 +14,7 @@ from .jth import candidate_skills, load_role_map, roles_to_codes
 from .metrics import topk
 from .models.base import zscore
 from .onet import OnetCatalog
+from .app_skills import prepare_skills
 from .profile import build_profile
 from .text import ONET_SKILLS_35
 
@@ -43,12 +44,18 @@ class CareerService:
         return [{"id": k, "label": v, "famille": self.models[k].family,
                  "description": self.models[k].description} for k, v in LABELS.items()]
 
-    def recommend(self, skills: list[str], model: str = DEFAULT_MODEL, k: int = 10) -> dict:
+    def recommend(self, skills: list[str], model: str = DEFAULT_MODEL, k: int = 10,
+                  app_clean: bool = True) -> dict:
+        """app_clean=True : équivalences de frameworks (application seulement).
+        La démo JTH passe app_clean=False pour rester identique à l'évaluation."""
         if model not in LABELS:
             raise ValueError(f"Modèle inconnu : {model}")
+        equiv, methods = {}, []
+        if app_clean:
+            skills, equiv, methods = prepare_skills(skills)
         p = build_profile(skills, self.cat)
         if not p.items and not p.generic.any():
-            return {"profil": self._profile_info(p), "recommandations": [],
+            return {"profil": self._profile_info(p, equiv, methods), "recommandations": [],
                     "message": "Aucune compétence reconnue dans le vocabulaire O*NET."}
         Z = self.hyb.component_scores([p])
         if model == "ml_lambdamart":
@@ -61,13 +68,17 @@ class CareerService:
         contrib = {c.name: z[0] for c, z in zip(self.hyb.components, Z)}
         recos = [self._explain(p, int(o), rank + 1, float(S[0, o]), contrib)
                  for rank, o in enumerate(order)]
-        return {"modele": model, "profil": self._profile_info(p), "recommandations": recos}
+        return {"modele": model, "profil": self._profile_info(p, equiv, methods), "recommandations": recos}
 
-    def _profile_info(self, p):
+    def _profile_info(self, p, equiv=None, methods=None):
+        equiv, methods = equiv or {}, methods or []
+        disp = lambda key: self.cat.item_display[self.cat.item_idx[key]] if key in self.cat.item_idx else key
         return {
             "competences": p.skills,
             "technologies_reconnues": {s: [self.cat.item_display[j] for j in m[:3]]
                                        for s, m in p.matched.items()},
+            "equivalences": {s: [disp(t) for t in ts] for s, ts in equiv.items()},
+            "methodes": methods,
             "competences_onet": [ONET_SKILLS_35[i] for i in np.flatnonzero(p.generic)],
             "non_reconnues": [s for s in p.skills if s not in p.matched and s not in self._generic_names(p)],
         }
@@ -115,7 +126,7 @@ class CareerService:
 
     def jth_candidate(self, cid: int, model: str = DEFAULT_MODEL, k: int = 10):
         r = self.jth_candidates.loc[cid]
-        res = self.recommend(candidate_skills(r), model, k)
+        res = self.recommend(candidate_skills(r), model, k, app_clean=False)
         truth = [c for c in r["codes"] if c in self.cat.code_to_idx]
         res["verite_terrain"] = {"job_category": r["job_category"],
                                  "metiers_onet": [{"code": c, "titre": self.cat.titles[self.cat.code_to_idx[c]]}

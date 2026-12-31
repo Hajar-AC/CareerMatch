@@ -193,6 +193,10 @@ Le projet a connu 4 versions, toutes entraînées sur O*NET et mesurées sur JTH
 - **Écart de domaine des pseudo-candidats.** C'est la limite principale. Favoriser les outils courants n'a pas suffi (v3). Une piste serait d'imiter la façon dont un candidat décrit une technologie : un mot court (« sql ») qui correspond à plusieurs entrées O*NET.
 - **Embeddings de phrases.** Des embeddings pré-entraînés (sentence-transformers, comme dans Job_Recomd) pourraient enrichir le modèle de contenu. Ils n'ont pas été utilisés ici car le modèle n'était pas téléchargeable dans l'environnement de développement.
 
+
+> **Saisie dans l'application.** Les frameworks absents d'O*NET (Laravel, FastAPI, Next.js, Express…) sont reliés à la technologie O*NET sur laquelle ils reposent (PHP, Python, React, Node.js), Agile/Scrum ne sont pas rapprochés de logiciels homonymes et les coordonnées du CV sont ignorées (`src/careermatch/app_skills.py`). Ce traitement est propre à l'application : l'entraînement, l'évaluation et la démo JTH ne l'utilisent pas.
+
+
 ## 8. API
 
 | Méthode | URL | Description |
