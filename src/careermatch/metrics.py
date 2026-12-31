@@ -13,6 +13,17 @@ def topk(scores: np.ndarray, k: int) -> np.ndarray:
     return np.take_along_axis(part, order, axis=1)
 
 
+def first_rank_distribution(g: int, e: int, r: int) -> np.ndarray:
+    """Loi du rang du premier métier pertinent quand les ex aequo sont départagés au hasard.
+    g : métiers strictement mieux classés ; e : taille du groupe d'ex aequo ;
+    r : nombre de métiers pertinents dans ce groupe. Renvoie P(rang = g + j), j = 1..e."""
+    p = np.zeros(e - r + 1)
+    p[0] = r / e
+    for j in range(1, e - r + 1):
+        p[j] = p[j - 1] * (e - j - r + 1) / (e - j)
+    return p
+
+
 def per_query(scores: np.ndarray, relevance: list[dict[int, int]], ks=K_VALUES) -> pd.DataFrame:
     kmax = max(ks)
     top = topk(scores, kmax)
@@ -22,10 +33,18 @@ def per_query(scores: np.ndarray, relevance: list[dict[int, int]], ks=K_VALUES) 
         rel_idx = np.fromiter(rel.keys(), dtype=int)
         s = scores[q]
         best_rel_score = s[rel_idx].max()
-        first_rank = int((s > best_rel_score).sum()) + 1
+        g = int((s > best_rel_score).sum())
+        e = int((s == best_rel_score).sum())
+        n_tie_rel = int((s[rel_idx] == best_rel_score).sum())
+        if e == 1:
+            mrr, exp_rank = 1.0 / (g + 1), g + 1.0
+        else:   # ex aequo : espérance sous un départage aléatoire
+            pr = first_rank_distribution(g, e, n_tie_rel)
+            pos = g + np.arange(1, len(pr) + 1)
+            mrr, exp_rank = float((pr / pos).sum()), float((pr * pos).sum())
         gains = np.array([rel.get(int(j), 0) for j in top[q]], dtype=float)
         ideal = np.sort(np.fromiter(rel.values(), dtype=float))[::-1]
-        r = {"MRR": 1.0 / first_rank, "rank": first_rank}
+        r = {"MRR": mrr, "rank": exp_rank, "g": g, "e": e, "r_tie": n_tie_rel}
         n_rel = len(rel)
         hits_bin = (gains > 0).astype(float)
         ap = np.cumsum(hits_bin) / np.arange(1, kmax + 1)
@@ -45,7 +64,7 @@ def per_query(scores: np.ndarray, relevance: list[dict[int, int]], ks=K_VALUES) 
 
 def summarize(pq: pd.DataFrame, scores: np.ndarray | None = None, n_boot: int = 300, seed: int = 0,
               top10: np.ndarray | None = None, n_items: int | None = None) -> dict:
-    out = pq.drop(columns=["rank"]).mean().to_dict()
+    out = pq.drop(columns=["rank", "g", "e", "r_tie"], errors="ignore").mean().to_dict()
     out["rang_median"] = float(pq["rank"].median())
     if top10 is None:
         top10 = topk(scores, 10)
@@ -58,3 +77,24 @@ def summarize(pq: pd.DataFrame, scores: np.ndarray | None = None, n_boot: int = 
         boots = [v[rng.integers(0, n, n)].mean() for _ in range(n_boot)]
         out[f"{m}_IC95"] = f"[{np.percentile(boots, 2.5):.3f}-{np.percentile(boots, 97.5):.3f}]"
     return out
+
+
+def to_groups(scores: np.ndarray, relevance: list[dict[int, int]], groups: np.ndarray):
+    """Ramène un classement de métiers à un classement de groupes O*NET.
+
+    Score d'un groupe = meilleur score de ses métiers ; pertinence d'un groupe = meilleure
+    pertinence de ses métiers. Recommander « Computer Programmers » à un
+    « Software Developer » compte alors comme un succès au niveau du groupe détaillé.
+    """
+    uniq, gid = np.unique(groups, return_inverse=True)
+    order = np.argsort(gid, kind="stable")
+    starts = np.r_[0, np.flatnonzero(np.diff(gid[order])) + 1]
+    G = np.maximum.reduceat(scores[:, order], starts, axis=1)
+    rel_g = []
+    for rel in relevance:
+        d: dict[int, int] = {}
+        for o, g in rel.items():
+            k = int(gid[o])
+            d[k] = max(d.get(k, 0), g)
+        rel_g.append(d)
+    return G, rel_g, len(uniq)

@@ -1,7 +1,7 @@
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const FAM_COLOR = { "Référence": "var(--ref)", "Popularité": "var(--ref)", "Content-based": "var(--cb)",
-  "Collaborative filtering": "var(--cf)", "Deep learning": "var(--dl)", "Hybride": "var(--hy)", "Machine learning (LTR)": "var(--ml)" };
+  "Collaborative filtering": "var(--cf)", "Deep learning": "var(--dl)", "Hybride": "var(--hy)", "Machine learning (LTR)": "var(--ml)", "Graph neural network": "#0e9aa7" };
 const SIG_LABEL = { cb_tfidf: "Contenu TF-IDF", cb_competences: "Contenu compétences", cf_itemknn: "CF item-kNN",
   cf_als: "CF ALS", dl_two_tower: "Deep learning", popularity: "Popularité" };
 const SIG_COLOR = { cb_tfidf: "var(--cb)", cb_competences: "var(--cb)", cf_itemknn: "var(--cf)", cf_als: "var(--cf)",
@@ -114,7 +114,7 @@ $("#jthModel").addEventListener("change", () => { const s = document.querySelect
 // ---------------------------------------------------------------- évaluation
 let EVAL = null;
 const NAMES = { random: "Hasard", popularity: "Popularité O*NET", cb_tfidf: "CB TF-IDF", cb_competences: "CB compétences",
-  cf_itemknn: "CF item-kNN", cf_als: "CF ALS", dl_two_tower: "DL two-tower", hybrid_weighted: "Hybride", ml_lambdamart: "ML LambdaMART" };
+  cf_itemknn: "CF item-kNN", cf_als: "CF ALS", dl_two_tower: "DL two-tower", hybrid_weighted: "Hybride", ml_lambdamart: "ML LambdaMART", gnn_lightgcn: "GNN LightGCN" };
 async function loadEval() {
   EVAL = await api("/api/evaluation");
   if (!EVAL.jth) { $("#bars").innerHTML = '<div class="err">Lancez d\'abord : python scripts/evaluate.py</div>'; return; }

@@ -21,12 +21,13 @@ import pandas as pd
 
 from careermatch import config
 from careermatch.jth import load_jth_eval
-from careermatch.metrics import per_query, summarize, topk
+from careermatch.metrics import per_query, summarize, to_groups, topk
 from careermatch.models.base import zscore
 from careermatch.onet import OnetCatalog
 
 ORDER = ["random", "popularity", "cb_tfidf", "cb_competences", "cf_itemknn", "cf_als",
-         "dl_two_tower", "hybrid_weighted", "ml_lambdamart"]
+         "dl_two_tower", "hybrid_weighted", "ml_lambdamart", "gnn_lightgcn"]
+BASE = ORDER[:7]
 SHOW = ["HR@1", "HR@5", "HR@10", "NDCG@5", "NDCG@10", "MRR", "MAP@10", "Recall@10",
         "rang_median", "Couverture@10"]
 
@@ -37,7 +38,8 @@ def score_all(models, profiles, chunk=4000):
     out = {k: [] for k in ORDER}
     for s in range(0, len(profiles), chunk):
         P = profiles[s:s + chunk]
-        raw = {k: models[k].score(P) for k in ORDER[:7]}
+        raw = {k: models[k].score(P) for k in BASE}
+        raw["gnn_lightgcn"] = models["gnn_lightgcn"].score(P)
         Z = [zscore(raw[c.name]) for c in hyb.components]
         raw["hybrid_weighted"] = hyb.combine(Z)
         raw["ml_lambdamart"] = ltr.score(P, Z=Z)
@@ -53,7 +55,7 @@ def main(max_candidates=None):
     cat = OnetCatalog()
     models = joblib.load(config.ARTIFACTS / "models.joblib")["models"]
     sets = load_jth_eval(cat, max_candidates)
-    rows, examples = [], {}
+    rows, examples, grows = [], {}, []
     for name, es in sets.items():
         print(f"\n== {name} : {len(es.profiles)} candidats JTH")
         chunks = score_all(models, es.profiles)
@@ -67,6 +69,17 @@ def main(max_candidates=None):
                 off += len(S)
             pq = pd.concat(pqs, ignore_index=True)
             top10 = np.concatenate(tops)
+            # évaluation au niveau des groupes O*NET (détaillé : 15-125x ; mineur : 15-12xx)
+            for gname, garr in (("groupe_detaille", cat.broad_group),
+                                ("groupe_mineur", np.array([c[:5] for c in cat.codes]))):
+                gq, off = [], 0
+                for S in chunks[m]:
+                    G, rg, ng = to_groups(S, es.relevance[off:off + len(S)], garr)
+                    gq.append(per_query(G, rg, ks=(1, 5, 10)))
+                    off += len(S)
+                gq = pd.concat(gq, ignore_index=True)
+                grows.append({"scenario": name, "niveau": gname, "n_groupes": ng, "modele": m,
+                              **{k: float(gq[k].mean()) for k in ["HR@1", "HR@5", "HR@10", "NDCG@10", "MRR"]}})
             s = summarize(pq, top10=top10, n_items=cat.n, n_boot=300)
             rows.append({"scenario": name, "modele": m, "famille": models[m].family,
                          "n_candidats": len(pq), **s})
@@ -88,6 +101,7 @@ def main(max_candidates=None):
 
     df = pd.DataFrame(rows)
     df.to_csv(rep / "resultats_jth.csv", index=False)
+    pd.DataFrame(grows).to_csv(rep / "resultats_jth_groupes.csv", index=False)
     (rep / "exemples_recommandations.json").write_text(json.dumps(examples, indent=2, ensure_ascii=False))
 
     md = ["# Résultats sur JTH (modèles entraînés uniquement sur O*NET)\n"]
@@ -110,12 +124,12 @@ def plot(df, out):
     import matplotlib.pyplot as plt
     labels = {"random": "Hasard", "popularity": "Popularité", "cb_tfidf": "CB TF-IDF",
               "cb_competences": "CB compétences", "cf_itemknn": "CF item-kNN", "cf_als": "CF ALS",
-              "dl_two_tower": "DL two-tower", "hybrid_weighted": "Hybride", "ml_lambdamart": "ML LambdaMART"}
+              "dl_two_tower": "DL two-tower", "hybrid_weighted": "Hybride", "ml_lambdamart": "ML LambdaMART", "gnn_lightgcn": "GNN LightGCN"}
     colors = {"Référence": "#9aa0a6", "Popularité": "#9aa0a6", "Content-based": "#4C78A8",
               "Collaborative filtering": "#54A24B", "Deep learning": "#B279A2",
-              "Hybride": "#F58518", "Machine learning (LTR)": "#E45756"}
+              "Hybride": "#F58518", "Machine learning (LTR)": "#E45756", "Graph neural network": "#17BECF"}
     for metric in ("NDCG@10", "MRR", "HR@10"):
-        fig, axes = plt.subplots(1, 2, figsize=(13, 4.5), sharey=True)
+        fig, axes = plt.subplots(1, 2, figsize=(14, 4.5), sharey=True)
         for ax, (name, d) in zip(axes, df.groupby("scenario")):
             d = d.set_index("modele").loc[ORDER]
             ax.bar([labels[m] for m in ORDER], d[metric], color=[colors[f] for f in d.famille])

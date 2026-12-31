@@ -3,7 +3,7 @@
 Fusion des projets **Job_Recomd** (hghoutani-dev) et **CareerMatch** (Atimad123).
 Le système recommande à un candidat les métiers O*NET qui correspondent à ses compétences,
 en combinant toutes les familles de méthodes de recommandation :
-popularité, content-based, filtrage collaboratif, deep learning, hybride et machine learning (learning-to-rank).
+popularité, content-based, filtrage collaboratif, deep learning, réseau de graphes (GNN), hybride et machine learning (learning-to-rank).
 
 **Règle centrale :** O*NET 31.0 sert à **entraîner** tous les modèles.
 JTH sert **uniquement à évaluer** les recommandations. Aucun modèle n'apprend sur JTH (un test le vérifie).
@@ -35,7 +35,7 @@ python -m venv .venv
 .venv\Scripts\activate            # Windows   (Linux/Mac : source .venv/bin/activate)
 pip install -r requirements.txt
 
-python scripts/train.py           # (facultatif) ré-entraîne tous les modèles sur O*NET, ~5 min
+python scripts/train.py           # (facultatif) ré-entraîne tous les modèles sur O*NET, ~10 min
 python scripts/evaluate.py        # (facultatif) ré-évalue tous les modèles sur JTH, ~1 min
 python backend/app.py             # lance l'application -> http://127.0.0.1:5000
 python -m pytest -q               # tests
@@ -109,6 +109,7 @@ Il y a deux scénarios d'évaluation :
 | Filtrage collaboratif | `cf_als` | factorisation matricielle implicite (ALS, Hu-Koren-Volinsky), candidat projeté par *fold-in* | facteurs latents (64 dimensions) |
 | Deep learning | `dl_two_tower` | réseau two-tower PyTorch (embeddings de technologies + MLP), softmax sur les 910 métiers | entraîné sur 136 502 pseudo-candidats |
 | Hybride | `hybrid_weighted` | somme pondérée des z-scores des 6 modèles ci-dessus | poids appris sur 27 237 pseudo-candidats |
+| Réseau de graphes | `gnn_lightgcn` | LightGCN sur le graphe métiers–technologies–compétences, appris par prédiction de liens (perte BPR à deux termes) ; le candidat est un nouveau nœud | structure du graphe O*NET, **sans pseudo-candidats** |
 | Machine learning | `ml_lambdamart` | LightGBM LambdaMART qui ré-ordonne le top-50 du TF-IDF à partir des signaux de toutes les méthodes (21 caractéristiques) | entraîné sur 27 237 autres pseudo-candidats |
 
 **Le filtrage collaboratif sans utilisateurs.** O*NET ne contient aucun historique d'utilisateurs. On considère donc la matrice « le métier X utilise la technologie Y » comme une matrice d'interactions implicites : les métiers jouent le rôle des utilisateurs, les technologies celui des items. Le candidat est un nouvel utilisateur dont on connaît quelques items.
@@ -119,7 +120,7 @@ Le nombre de pseudo-candidats par métier suit la demande O*NET. Quatre lots de 
 
 ## 5. Résultats
 
-Tableaux complets avec intervalles de confiance : `reports/resultats_jth.md`. Figures : `reports/figures/`.
+Tableaux complets avec intervalles de confiance : `reports/resultats_jth.md`. En cas d'égalité de scores, le rang et le MRR sont calculés en espérance sous un départage aléatoire des ex aequo. Figures : `reports/figures/`.
 
 ### Évaluation sur JTH — E1 métier déclaré (26 832 candidats)
 
@@ -127,22 +128,24 @@ Tableaux complets avec intervalles de confiance : `reports/resultats_jth.md`. Fi
 |---|---|---|---|---|---|---|
 | Hasard | Référence | 0,002 | 0,018 | 0,006 | 0,012 | 100 % |
 | Popularité O*NET | Popularité | 0,144 | 0,656 | 0,354 [0,350-0,358] | 0,308 | 1 % |
-| **CB TF-IDF** | Content-based | **0,294** | **0,786** | **0,478** [0,474-0,482] | **0,456** | 66 % |
+| **CB TF-IDF** | Content-based | **0,294** | **0,786** | **0,478** [0,474-0,482] | **0,455** | 66 % |
 | CB compétences | Content-based | 0,030 | 0,236 | 0,087 | 0,099 | 60 % |
-| CF item-kNN | Collaborative filtering | 0,182 | 0,608 | 0,329 | 0,340 | 49 % |
-| CF ALS | Collaborative filtering | 0,068 | 0,396 | 0,176 | 0,197 | 78 % |
+| CF item-kNN | Collaborative filtering | 0,182 | 0,608 | 0,329 | 0,315 | 49 % |
+| CF ALS | Collaborative filtering | 0,068 | 0,396 | 0,176 | 0,173 | 78 % |
 | DL two-tower | Deep learning | 0,173 | 0,662 | 0,347 | 0,327 | 57 % |
 | Hybride | Hybride | 0,256 | 0,744 | 0,432 [0,428-0,437] | 0,414 | 53 % |
 | ML LambdaMART | Machine learning | 0,222 | 0,715 | 0,401 [0,397-0,406] | 0,383 | 67 % |
+| GNN LightGCN | Réseau de graphes | 0,271 | 0,710 | 0,431 [0,427-0,435] | 0,413 | 42 % |
 
 ### Évaluation sur JTH — E2 candidatures (1 595 candidats)
 
 | Modèle | HR@1 | HR@10 | NDCG@10 [IC95] | MRR |
 |---|---|---|---|---|
 | Popularité O*NET | 0,107 | 0,764 | 0,410 [0,397-0,424] | 0,313 |
-| **CB TF-IDF** | **0,244** | **0,820** | **0,496** [0,480-0,512] | **0,432** |
+| CB TF-IDF | 0,244 | **0,820** | 0,496 [0,480-0,512] | 0,431 |
 | Hybride | 0,200 | 0,764 | 0,442 [0,426-0,458] | 0,381 |
 | ML LambdaMART | 0,163 | 0,736 | 0,408 | 0,346 |
+| **GNN LightGCN** | **0,305** | 0,786 | **0,510** [0,493-0,526] | **0,460** |
 | DL two-tower | 0,135 | 0,683 | 0,364 | 0,305 |
 
 ### Validation interne sur O*NET (13 655 pseudo-candidats jamais vus)
@@ -154,6 +157,7 @@ Tableaux complets avec intervalles de confiance : `reports/resultats_jth.md`. Fi
 | DL two-tower | 0,544 | 0,808 | 0,584 | 0,635 |
 | **Hybride** | **0,595** | **0,829** | **0,615** | **0,675** |
 | ML LambdaMART | 0,602 | 0,808 | 0,609 | 0,674 |
+| GNN LightGCN | 0,280 | 0,610 | 0,343 | 0,389 |
 
 ### Analyse
 
@@ -161,7 +165,9 @@ Tableaux complets avec intervalles de confiance : `reports/resultats_jth.md`. Fi
 2. **Le meilleur modèle sur JTH est le content-based TF-IDF** (NDCG@10 = 0,478, le vrai métier est dans le top-10 pour 79 % des candidats). L'hybride arrive deuxième (0,432).
 3. **Sur la validation O*NET, l'ordre est inversé :** hybride ≈ LambdaMART > deep learning > TF-IDF. Les modèles supervisés sont appris sur des pseudo-candidats et collent à cette distribution synthétique. Les vrais CV JTH sont différents : ils citent surtout des technologies très courantes (python, javascript, git) qui existent dans beaucoup de métiers. Le modèle non supervisé (TF-IDF) généralise mieux. C'est l'enseignement principal du projet : **avec la contrainte « entraînement O*NET / évaluation JTH », l'écart de domaine entre données d'entraînement et données réelles décide des performances.**
 4. **La popularité est une référence forte sur JTH** (HR@10 = 0,66 à 0,76), car JTH ne contient presque que des métiers informatiques et que Software Developers représente environ 48 % des cas. En revanche, elle recommande les mêmes 10 métiers à tout le monde (couverture de 1 %). Les modèles personnalisés couvrent 50 à 80 % du catalogue.
-5. **Le pire et le meilleur cas par métier** sont dans `reports/par_metier_*.csv`. Avec l'hybride, Web Developers est très bien reconnu (HR@10 = 0,97), alors que Project Management Specialists l'est beaucoup moins (0,47) : son profil de compétences est générique.
+5. **Le GNN, appris sans pseudo-candidats, échappe à l'écart de domaine.** C'est le seul modèle appris qui progresse en passant d'O*NET (0,343) à JTH (0,431). En E2, il obtient le meilleur NDCG@10 (0,510), à égalité statistique avec le TF-IDF (0,496 ; écart +0,014, IC [−0,001 ; 0,030]). Il est le meilleur sur les profils riches (13 technologies ou plus : 0,630) mais faible sur les profils pauvres (0,174). L'ajouter à l'hybride ne fait gagner que 0,007 à 0,008.
+6. **Au niveau des groupes de métiers O*NET** (`reports/resultats_jth_groupes.csv`), les scores montent (TF-IDF : 0,623 en E1) mais la popularité devient la plus forte au niveau du groupe détaillé (0,647), car les métiers les plus fréquents de JTH sont dans le même groupe 15-125. L'hybride est le meilleur au niveau du groupe mineur (0,801). L'apport des modèles personnalisés tient donc surtout à leur capacité à distinguer des métiers proches à l'intérieur de l'informatique.
+7. **Le pire et le meilleur cas par métier** sont dans `reports/par_metier_*.csv`. Avec l'hybride, Web Developers est très bien reconnu (HR@10 = 0,97), alors que Project Management Specialists l'est beaucoup moins (0,47) : son profil de compétences est générique.
 
 ## 6. Transparence sur la démarche et étude d'ablation
 

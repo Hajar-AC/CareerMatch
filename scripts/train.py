@@ -26,6 +26,7 @@ from careermatch.models.baselines import PopularityRecommender, RandomRecommende
 from careermatch.models.cf import ALSCF, ItemKNNCF
 from careermatch.models.content import CompetencyContent, TfidfContent
 from careermatch.models.deep import TwoTowerDL
+from careermatch.models.gnn import LightGCN
 from careermatch.models.hybrid import WeightedHybrid
 from careermatch.models.ltr import LambdaMARTRanker
 from careermatch.onet import OnetCatalog
@@ -71,6 +72,13 @@ def main(fast: bool = False):
     ltr.fit(cat, lt_p, lt_y, val=(va_p, va_rel), train_relevance=relevance_from_labels(cat, lt_y))
     models[ltr.name] = ltr
     print(f"  {ltr.name:<16} entraîné en {time.time() - t:5.1f}s, {ltr.model.best_iteration_} arbres")
+
+    # GNN : appris sur le graphe O*NET (prédiction de liens), sans pseudo-candidats
+    t = time.time()
+    gnn = LightGCN(layers=3, dim=128, lr=0.02, epochs=60 if fast else 300, scoring="dot")
+    gnn.fit(cat, val=(va_p, va_y))
+    models[gnn.name] = gnn
+    print(f"  {gnn.name:<16} entraîné en {time.time() - t:5.1f}s")
 
     # Validation interne sur O*NET (pseudo-candidats jamais vus)
     rows = []

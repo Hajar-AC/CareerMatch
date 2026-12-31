@@ -1,0 +1,10 @@
+Seul le retrait du TF-IDF dégrade fortement l'hybride ($-0{,}069$ en E1, $-0{,}072$ en E2) :
+c'est lui qui porte l'essentiel du gain sur JTH, alors que son poids appris sur O*NET n'est que
+de 0,149. À l'inverse, retirer le deep learning, qui reçoit 73\,\% du poids, ne coûte que
+0,009 en E1 : les poids se reportent alors sur l'ALS et le TF-IDF. Retirer l'ALS améliore
+légèrement l'hybride ($+0{,}005$ et $+0{,}010$). Retirer un composant de poids nul
+(compétences, popularité) modifie quand même le score de 0,005 à 0,007, parce que la
+recherche des poids est relancée : cet écart donne l'ordre de grandeur du bruit de la
+procédure d'optimisation.
+Ajouter le GNN à l'hybride l'améliore légèrement ($+0{,}007$ en E1, $+0{,}008$ en E2, poids
+appris 0,148), un gain du même ordre que ce bruit d'optimisation.

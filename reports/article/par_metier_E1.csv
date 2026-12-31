@@ -1,0 +1,161 @@
+cible,n,HR10,NDCG10,modele
+Architectural and Engineering Managers,329,0.44984802431610943,0.1226220698986039,popularity
+Business Intelligence Analysts,353,0.5297450424929179,0.10450183903650388,popularity
+Computer Hardware Engineers,704,0.2215909090909091,0.0513402881601667,popularity
+Computer Network Architects,118,0.3220338983050847,0.09254732391365524,popularity
+Computer Network Support Specialists,289,0.03806228373702422,0.010115058259319881,popularity
+Computer Systems Engineers/Architects,968,1.0,0.36315407621156554,popularity
+Computer User Support Specialists,294,0.0,0.0,popularity
+Computer and Information Systems Managers,1558,0.193196405648267,0.05211016018344659,popularity
+Data Scientists,539,1.0,0.299757123999635,popularity
+Database Administrators,87,1.0,0.6210956444020145,popularity
+Database Architects,483,0.3498964803312629,0.08995182438998627,popularity
+Electrical Engineers,55,0.0,0.0,popularity
+Electrical and Electronics Drafters,4,0.0,0.0,popularity
+"Electronics Engineers, Except Computer",403,0.2903225806451613,0.06777900041402328,popularity
+"Energy Engineers, Except Wind and Solar",70,0.1,0.03094082535621776,popularity
+Human Resources Managers,60,0.0,0.0,popularity
+Human Resources Specialists,146,0.00684931506849315,0.0016071189247354673,popularity
+Information Security Analysts,219,0.2694063926940639,0.07154750502424559,popularity
+Information Technology Project Managers,1164,0.07903780068728522,0.02595661852882989,popularity
+Management Analysts,685,0.1854014598540146,0.03525476984468643,popularity
+Market Research Analysts and Marketing Specialists,545,0.029357798165137616,0.013031653574645688,popularity
+Materials Engineers,8,0.0,0.0,popularity
+Mechanical Engineers,43,0.18604651162790697,0.047888065726615345,popularity
+Network and Computer Systems Administrators,608,1.0,0.36145586554919573,popularity
+Photonics Engineers,5,0.0,0.0,popularity
+Power Plant Operators,8,0.5,0.11675780197147043,popularity
+Project Management Specialists,2572,0.05015552099533437,0.012744425070925677,popularity
+Sales Managers,315,0.009523809523809525,0.002669687707403861,popularity
+Software Developers,11189,1.0,0.5425084713859055,popularity
+Software Quality Assurance Analysts and Testers,485,1.0,0.38740591801767027,popularity
+Web Developers,2149,1.0,0.9579468282178705,popularity
+Web and Digital Interface Designers,377,0.026525198938992044,0.007276037481684345,popularity
+Architectural and Engineering Managers,329,0.6261398176291794,0.26139524257067565,cb_tfidf
+Business Intelligence Analysts,353,0.7903682719546742,0.3962232334038656,cb_tfidf
+Computer Hardware Engineers,704,0.6321022727272727,0.34622119945418184,cb_tfidf
+Computer Network Architects,118,0.7542372881355932,0.3233932812280233,cb_tfidf
+Computer Network Support Specialists,289,0.7024221453287197,0.33585864114002084,cb_tfidf
+Computer Systems Engineers/Architects,968,0.8636363636363636,0.4582787459177379,cb_tfidf
+Computer User Support Specialists,294,0.3843537414965986,0.1756904679317624,cb_tfidf
+Computer and Information Systems Managers,1558,0.45507060333761234,0.17465805198895648,cb_tfidf
+Data Scientists,539,0.8385899814471243,0.6102124647302587,cb_tfidf
+Database Administrators,87,0.8045977011494253,0.34731601629662373,cb_tfidf
+Database Architects,483,0.6770186335403726,0.3291127094725815,cb_tfidf
+Electrical Engineers,55,0.34545454545454546,0.1367517345870947,cb_tfidf
+Electrical and Electronics Drafters,4,1.0,0.3978088012057569,cb_tfidf
+"Electronics Engineers, Except Computer",403,0.7444168734491315,0.3288689274668563,cb_tfidf
+"Energy Engineers, Except Wind and Solar",70,0.17142857142857143,0.061612230693067434,cb_tfidf
+Human Resources Managers,60,0.6,0.35887343677885003,cb_tfidf
+Human Resources Specialists,146,0.7465753424657534,0.45041916822231226,cb_tfidf
+Information Security Analysts,219,0.6712328767123288,0.32515214441826706,cb_tfidf
+Information Technology Project Managers,1164,0.9329896907216495,0.6712479543864402,cb_tfidf
+Management Analysts,685,0.8014598540145985,0.38076472683985,cb_tfidf
+Market Research Analysts and Marketing Specialists,545,0.8935779816513761,0.4294089155581393,cb_tfidf
+Materials Engineers,8,0.125,0.03300851532157386,cb_tfidf
+Mechanical Engineers,43,0.5348837209302325,0.20350483206814413,cb_tfidf
+Network and Computer Systems Administrators,608,0.7269736842105263,0.40459651235313326,cb_tfidf
+Photonics Engineers,5,0.0,0.0,cb_tfidf
+Power Plant Operators,8,0.375,0.17294579592141696,cb_tfidf
+Project Management Specialists,2572,0.6061430793157077,0.38256544706282175,cb_tfidf
+Sales Managers,315,0.6666666666666666,0.40136374671566055,cb_tfidf
+Software Developers,11189,0.862722316560908,0.5355621958562671,cb_tfidf
+Software Quality Assurance Analysts and Testers,485,0.7381443298969073,0.46705445517464794,cb_tfidf
+Web Developers,2149,0.9581200558399255,0.744703141628309,cb_tfidf
+Web and Digital Interface Designers,377,0.8037135278514589,0.45323501211322176,cb_tfidf
+Architectural and Engineering Managers,329,0.6291793313069909,0.22964469284733052,hybrid_weighted
+Business Intelligence Analysts,353,0.7648725212464589,0.35660672154858974,hybrid_weighted
+Computer Hardware Engineers,704,0.6420454545454546,0.385312681756373,hybrid_weighted
+Computer Network Architects,118,0.8559322033898306,0.3667569198151845,hybrid_weighted
+Computer Network Support Specialists,289,0.6020761245674741,0.25815245677412096,hybrid_weighted
+Computer Systems Engineers/Architects,968,0.8966942148760331,0.46135662596942095,hybrid_weighted
+Computer User Support Specialists,294,0.47959183673469385,0.22079220141384,hybrid_weighted
+Computer and Information Systems Managers,1558,0.5532734274711169,0.22464718657785554,hybrid_weighted
+Data Scientists,539,0.8014842300556586,0.5557320125915631,hybrid_weighted
+Database Administrators,87,0.8850574712643678,0.47734849779030936,hybrid_weighted
+Database Architects,483,0.5921325051759835,0.25200939615696255,hybrid_weighted
+Electrical Engineers,55,0.34545454545454546,0.18185190891878247,hybrid_weighted
+Electrical and Electronics Drafters,4,1.0,0.46327367799148567,hybrid_weighted
+"Electronics Engineers, Except Computer",403,0.652605459057072,0.30762008573162974,hybrid_weighted
+"Energy Engineers, Except Wind and Solar",70,0.15714285714285714,0.06489421529169544,hybrid_weighted
+Human Resources Managers,60,0.6333333333333333,0.3381526903029441,hybrid_weighted
+Human Resources Specialists,146,0.7123287671232876,0.6083439598194177,hybrid_weighted
+Information Security Analysts,219,0.7123287671232876,0.38611740370469977,hybrid_weighted
+Information Technology Project Managers,1164,0.8556701030927835,0.584851447837608,hybrid_weighted
+Management Analysts,685,0.8087591240875912,0.39950847919570476,hybrid_weighted
+Market Research Analysts and Marketing Specialists,545,0.689908256880734,0.27121563023500583,hybrid_weighted
+Materials Engineers,8,0.125,0.03832169954784115,hybrid_weighted
+Mechanical Engineers,43,0.32558139534883723,0.11706062425458547,hybrid_weighted
+Network and Computer Systems Administrators,608,0.7631578947368421,0.37928342803880266,hybrid_weighted
+Photonics Engineers,5,0.6,0.3343344127787502,hybrid_weighted
+Power Plant Operators,8,0.375,0.13924146226401707,hybrid_weighted
+Project Management Specialists,2572,0.46850699844479005,0.2515192302126919,hybrid_weighted
+Sales Managers,315,0.6634920634920635,0.48427272124964293,hybrid_weighted
+Software Developers,11189,0.8005183662525694,0.45324157639993157,hybrid_weighted
+Software Quality Assurance Analysts and Testers,485,0.6783505154639176,0.44275491397583244,hybrid_weighted
+Web Developers,2149,0.9646347138203816,0.7988231334833709,hybrid_weighted
+Web and Digital Interface Designers,377,0.8594164456233422,0.528661361272997,hybrid_weighted
+Architectural and Engineering Managers,329,0.5440729483282675,0.18349718958626637,ml_lambdamart
+Business Intelligence Analysts,353,0.6912181303116147,0.3095814009711437,ml_lambdamart
+Computer Hardware Engineers,704,0.6448863636363636,0.39321511675708526,ml_lambdamart
+Computer Network Architects,118,0.8135593220338984,0.3558971230904603,ml_lambdamart
+Computer Network Support Specialists,289,0.5051903114186851,0.21321949066200513,ml_lambdamart
+Computer Systems Engineers/Architects,968,0.84400826446281,0.3719389928270211,ml_lambdamart
+Computer User Support Specialists,294,0.3843537414965986,0.17250127076309185,ml_lambdamart
+Computer and Information Systems Managers,1558,0.5070603337612324,0.1893819616555815,ml_lambdamart
+Data Scientists,539,0.7755102040816326,0.5333686643415936,ml_lambdamart
+Database Administrators,87,0.8390804597701149,0.44462500433127616,ml_lambdamart
+Database Architects,483,0.5631469979296067,0.24079816466054976,ml_lambdamart
+Electrical Engineers,55,0.32727272727272727,0.16705501968740225,ml_lambdamart
+Electrical and Electronics Drafters,4,0.75,0.4121780785943642,ml_lambdamart
+"Electronics Engineers, Except Computer",403,0.6699751861042184,0.29309747155222565,ml_lambdamart
+"Energy Engineers, Except Wind and Solar",70,0.15714285714285714,0.05382478728047258,ml_lambdamart
+Human Resources Managers,60,0.6,0.32633218785966644,ml_lambdamart
+Human Resources Specialists,146,0.7054794520547946,0.6028838536493667,ml_lambdamart
+Information Security Analysts,219,0.680365296803653,0.3631628629006418,ml_lambdamart
+Information Technology Project Managers,1164,0.845360824742268,0.5310995392474499,ml_lambdamart
+Management Analysts,685,0.708029197080292,0.3023064168366569,ml_lambdamart
+Market Research Analysts and Marketing Specialists,545,0.6880733944954128,0.30093658750669866,ml_lambdamart
+Materials Engineers,8,0.25,0.061730742450225674,ml_lambdamart
+Mechanical Engineers,43,0.3953488372093023,0.13002053039282604,ml_lambdamart
+Network and Computer Systems Administrators,608,0.7171052631578947,0.3202303443420229,ml_lambdamart
+Photonics Engineers,5,0.4,0.26309297535714576,ml_lambdamart
+Power Plant Operators,8,0.25,0.12099009563527707,ml_lambdamart
+Project Management Specialists,2572,0.43973561430793157,0.23433911651088749,ml_lambdamart
+Sales Managers,315,0.638095238095238,0.4104731410823408,ml_lambdamart
+Software Developers,11189,0.7784431137724551,0.4307229298565032,ml_lambdamart
+Software Quality Assurance Analysts and Testers,485,0.6268041237113402,0.42415211188214663,ml_lambdamart
+Web Developers,2149,0.947417403443462,0.7578720720611127,ml_lambdamart
+Web and Digital Interface Designers,377,0.7904509283819628,0.46708599597415507,ml_lambdamart
+Architectural and Engineering Managers,329,0.5075987841945289,0.20072684557173937,gnn_lightgcn
+Business Intelligence Analysts,353,0.45042492917847027,0.13525862171452027,gnn_lightgcn
+Computer Hardware Engineers,704,0.5696022727272727,0.31522725757586184,gnn_lightgcn
+Computer Network Architects,118,0.7033898305084746,0.3114196728752072,gnn_lightgcn
+Computer Network Support Specialists,289,0.3356401384083045,0.12733093083093294,gnn_lightgcn
+Computer Systems Engineers/Architects,968,0.9070247933884298,0.438960902054301,gnn_lightgcn
+Computer User Support Specialists,294,0.1054421768707483,0.037971795963348556,gnn_lightgcn
+Computer and Information Systems Managers,1558,0.43517329910141206,0.15804797241229587,gnn_lightgcn
+Data Scientists,539,0.5899814471243042,0.27503380730647026,gnn_lightgcn
+Database Administrators,87,0.5517241379310345,0.2397697153416092,gnn_lightgcn
+Database Architects,483,0.8115942028985508,0.4012595783145187,gnn_lightgcn
+Electrical Engineers,55,0.8181818181818182,0.5973013396843796,gnn_lightgcn
+Electrical and Electronics Drafters,4,0.75,0.3814819074288765,gnn_lightgcn
+"Electronics Engineers, Except Computer",403,0.4640198511166253,0.16955808117521956,gnn_lightgcn
+"Energy Engineers, Except Wind and Solar",70,0.18571428571428572,0.04985340426116617,gnn_lightgcn
+Human Resources Managers,60,0.5166666666666667,0.2995695132085923,gnn_lightgcn
+Human Resources Specialists,146,0.2328767123287671,0.13970512975392224,gnn_lightgcn
+Information Security Analysts,219,0.6666666666666666,0.34040521162752857,gnn_lightgcn
+Information Technology Project Managers,1164,0.6932989690721649,0.3411798201194534,gnn_lightgcn
+Management Analysts,685,0.5970802919708029,0.19192554823400898,gnn_lightgcn
+Market Research Analysts and Marketing Specialists,545,0.41284403669724773,0.13646466454784334,gnn_lightgcn
+Materials Engineers,8,0.25,0.0978409119252833,gnn_lightgcn
+Mechanical Engineers,43,0.6744186046511628,0.32792118172189455,gnn_lightgcn
+Network and Computer Systems Administrators,608,0.8585526315789473,0.5614037048569341,gnn_lightgcn
+Photonics Engineers,5,0.0,0.0,gnn_lightgcn
+Power Plant Operators,8,0.5,0.12594081500603416,gnn_lightgcn
+Project Management Specialists,2572,0.2391135303265941,0.08710787691954716,gnn_lightgcn
+Sales Managers,315,0.15873015873015872,0.057664442165395235,gnn_lightgcn
+Software Developers,11189,0.9056215926356243,0.6259708449819756,gnn_lightgcn
+Software Quality Assurance Analysts and Testers,485,0.6556701030927835,0.42871602310035295,gnn_lightgcn
+Web Developers,2149,0.9390414146114472,0.6365321259484763,gnn_lightgcn
+Web and Digital Interface Designers,377,0.5702917771883289,0.285735782522478,gnn_lightgcn

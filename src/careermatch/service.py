@@ -21,6 +21,7 @@ LABELS = {
     "hybrid_weighted": "Hybride pondéré (recommandé)",
     "ml_lambdamart": "ML — LightGBM LambdaMART",
     "dl_two_tower": "Deep learning — two-tower",
+    "gnn_lightgcn": "Réseau de graphes — LightGCN",
     "cf_itemknn": "Filtrage collaboratif — item-kNN",
     "cf_als": "Filtrage collaboratif — ALS",
     "cb_tfidf": "Content-based — TF-IDF",
