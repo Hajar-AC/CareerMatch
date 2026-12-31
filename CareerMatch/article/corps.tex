@@ -1,0 +1,1003 @@
+% ======================================================================
+% Corps de l'article (commun aux versions une et deux colonnes)
+% ======================================================================
+
+\noindent\textbf{Résumé}\par\smallskip
+\noindent Recommander des métiers à un candidat à partir de ses compétences suppose,
+pour les méthodes collaboratives et supervisées, un historique d'interactions que l'on n'a
+pas toujours. Nous étudions le cas où \emph{tous} les modèles sont construits à partir de la
+seule base de connaissances O*NET~31.0 (910 métiers, 35 compétences, 8\,645 technologies),
+puis évalués sur des candidats réels du jeu JTH. Neuf méthodes sont comparées dans un même
+pipeline : popularité, deux variantes basées sur le contenu (TF-IDF, vecteur de compétences),
+deux variantes de filtrage collaboratif (item-kNN, factorisation ALS) appliquées à la matrice
+métiers × technologies, un réseau de neurones \emph{two-tower} et un réordonnancement
+LightGBM LambdaMART entraînés sur des pseudo-candidats générés depuis O*NET, un hybride
+pondéré, et un réseau de graphes LightGCN appris par prédiction de liens sur le graphe
+métiers--technologies--compétences, sans pseudo-candidats. Sur 26\,832 candidats JTH dont on
+connaît le métier (scénario E1), le modèle TF-IDF avec normalisation de longueur pivotée
+obtient le meilleur NDCG@10 (0,478, IC~95\,\% [0,47 ; 0,48]) et retrouve le métier réel dans
+le top~10 pour 78,6\,\% des candidats, contre 65,6\,\% pour la popularité et 1,8\,\% au
+hasard ; l'hybride (0,432), le GNN (0,431) et LambdaMART (0,401) battent aussi la popularité
+(tests appariés significatifs après correction de Bonferroni). Sur 1\,595 candidats évalués
+par leurs candidatures réussies (scénario E2), le GNN obtient le meilleur NDCG@10 (0,510),
+statistiquement à égalité avec le TF-IDF (0,496). Le classement mesuré sur les
+pseudo-candidats O*NET est inversé : les modèles entraînés sur ces données synthétiques
+perdent de 0,18 à 0,24 point de NDCG sur les vrais candidats, alors que le GNN, qui n'en
+utilise pas, en gagne 0,09. Une étude d'ablation montre que la normalisation de longueur est
+le choix le plus déterminant (+62\,\% de NDCG@10 pour le TF-IDF).
+
+\smallskip
+\noindent\textbf{Mots-clés :} système de recommandation, recommandation de métiers, O*NET,
+filtrage basé sur le contenu, filtrage collaboratif, apprentissage profond, réseau de graphes,
+système hybride, learning-to-rank, écart de domaine.
+
+\medskip
+\begin{english}
+\noindent\textbf{Abstract.} Recommending occupations from a candidate's skills normally
+requires interaction histories for collaborative and supervised methods, which are not always
+available. We study the setting in which \emph{all} models are built from the O*NET~31.0
+knowledge base only (910 occupations, 35 skills, 8,645 technologies) and evaluated on real
+candidates from the JTH dataset. Eight methods are compared in a single pipeline: popularity,
+two content-based variants (TF-IDF, skill vector), two collaborative filtering variants
+(item-kNN, ALS factorization) applied to the occupation × technology matrix, a two-tower
+neural network, a weighted hybrid and a LightGBM LambdaMART re-ranker. Supervised methods are
+trained on pseudo-candidates generated from O*NET profiles. On 26,832 JTH candidates with a
+known occupation (scenario E1), TF-IDF with pivoted length normalization obtains the best
+NDCG@10 (0.478, 95\% CI [0.47; 0.48]) and retrieves the true occupation in the top~10 for
+78.6\% of candidates, versus 65.6\% for popularity and 1.8\% at random. The hybrid (0.432)
+and LambdaMART (0.401) also beat popularity (paired tests significant after Bonferroni
+correction), but not TF-IDF. On 1,595 candidates evaluated through their successful
+applications (scenario E2), the ranking is the same. The ranking measured on O*NET
+pseudo-candidates is reversed (the hybrid and LambdaMART lead there): supervised models fit
+the synthetic distribution and generalize less well to real profiles. An ablation study shows
+that length normalization is the most decisive design choice (+62\% NDCG@10 for TF-IDF).
+
+\smallskip
+\noindent\textbf{Keywords:} recommender systems, occupation recommendation, O*NET,
+content-based filtering, collaborative filtering, deep learning, hybrid recommender,
+learning to rank, domain shift.
+\end{english}
+
+% ----------------------------------------------------------------------
+\section{Introduction}
+
+Choisir une orientation ou une reconversion revient à se repérer dans un espace très large :
+la nomenclature américaine O*NET décrit à elle seule plus de 900 métiers, chacun associé à
+des dizaines de compétences et parfois à plusieurs centaines de technologies
+\cite{onet}. Un système de recommandation peut réduire cet espace à une courte liste
+personnalisée, à condition de savoir rapprocher le profil d'un candidat de la description
+d'un métier.
+
+Les familles classiques de recommandation reposent sur des informations différentes. Le
+filtrage basé sur le contenu compare les descriptions des items au profil de l'utilisateur
+\cite{pazzani2007,afoudi2019,afoudi2022}. Le filtrage collaboratif exploite un historique
+d'interactions entre utilisateurs et items \cite{resnick1994,sarwar2001,koren2009}. Les
+approches par apprentissage profond et par learning-to-rank apprennent une fonction de score
+à partir d'exemples étiquetés \cite{he2017,covington2016,burges2010}. Les systèmes hybrides
+combinent plusieurs de ces sources \cite{burke2002,cano2019,afoudi2021hybrid}.
+
+\paragraph{Problème.} Dans de nombreux contextes (nouvelle plateforme, service d'orientation,
+établissement d'enseignement), on ne dispose d'aucun historique d'interactions pour entraîner
+les méthodes collaboratives ou supervisées. On dispose en revanche d'une base de connaissances
+publique et structurée, O*NET. Peut-on construire \emph{toutes} les familles de méthodes à
+partir de cette seule base, et que valent-elles face à de vrais candidats ? En particulier,
+les méthodes les plus élaborées (deep learning, hybride, learning-to-rank) conservent-elles
+leur avantage quand elles sont entraînées sur des données synthétiques ?
+
+\paragraph{Cadre retenu.} Une recommandation est un classement des 910 métiers O*NET éligibles
+pour un profil de compétences. Tout ce qui est appris (vocabulaire, facteurs latents, poids,
+réseaux de neurones) l'est sur O*NET uniquement. Le jeu JTH \cite{jth}, issu d'un cabinet
+de recrutement français, ne sert qu'à l'évaluation : le modèle ne voit que les compétences du
+candidat, et son métier réel sert de vérité terrain.
+
+\paragraph{Plan.} La section~\ref{sec:etat} présente l'état de l'art et ses limites, la
+section~\ref{sec:objectif} l'objectif, la section~\ref{sec:methode} la méthode (données,
+architecture, modèles, métriques), la section~\ref{sec:resultats} les résultats, la
+section~\ref{sec:discussion} la discussion (bilan, limitations, ablation), puis la
+conclusion. Les annexes donnent les résultats complets (annexe~\ref{ann:resultats}) et les
+notations (annexe~\ref{ann:notations}).
+
+% ----------------------------------------------------------------------
+\section{État de l'art et limites}\label{sec:etat}
+
+Nous classons les approches selon l'information qu'elles exploitent. Chaque sous-section se
+termine par la limite qui motive la suivante.
+
+\subsection{Popularité et références non personnalisées}
+Recommander les items les plus populaires est la référence la plus simple ; elle est
+souvent difficile à battre en précision, en particulier quand la distribution des items est
+très concentrée \cite{herlocker2004}. \emph{Limite :} la même liste est proposée à tous, ce
+qui donne une couverture du catalogue quasi nulle et ignore le profil.
+
+\subsection{Filtrage basé sur le contenu}
+Le filtrage basé sur le contenu représente items et profils dans un même espace (mots,
+attributs) et les compare, typiquement par TF-IDF et similarité cosinus
+\cite{salton1988,pazzani2007}. Afoudi et al. ont montré l'effet de la sélection des
+attributs sur ces systèmes \cite{afoudi2019} et les ont améliorés par regroupement
+non supervisé \cite{afoudi2022}. En recherche d'information, la normalisation du cosinus
+pénalise les documents longs ; la normalisation de longueur pivotée corrige ce biais
+\cite{singhal1996,robertson2009}. \emph{Limite :} le contenu se limite au vocabulaire commun
+et ne capte pas les associations implicites (deux technologies utilisées ensemble).
+
+\subsection{Filtrage collaboratif}
+Le filtrage collaboratif exploite des co-occurrences : voisinages entre utilisateurs
+\cite{resnick1994} ou entre items \cite{sarwar2001,linden2003}, puis factorisation
+matricielle \cite{koren2009}, y compris pour des retours implicites par moindres carrés
+alternés (ALS) \cite{hu2008}. Afoudi et al. l'ont combiné à un regroupement K-means et à des
+attributs démographiques \cite{afoudi2021kmeans}. \emph{Limite :} il exige une matrice
+d'interactions ; sans historique, il souffre du démarrage à froid \cite{schein2002}.
+
+\subsection{Apprentissage profond}
+Les réseaux de neurones apprennent des représentations denses des utilisateurs et des items :
+filtrage collaboratif neuronal \cite{he2017}, architectures \emph{two-tower} pour la
+recherche de candidats à grande échelle \cite{covington2016,yi2019}, et réseaux de graphes
+\cite{wu2022,he2020}. Afoudi et al. formulent la recommandation comme une prédiction de liens
+dans un graphe hétérogène \cite{afoudi2023}. \emph{Limite :} ces modèles demandent beaucoup d'exemples
+étiquetés, qui n'existent pas dans notre cadre.
+
+\subsection{Systèmes hybrides et learning-to-rank}
+Les hybrides combinent plusieurs recommandeurs, le plus souvent par pondération
+\cite{burke2002,cano2019} ; Afoudi et al. combinent contenu et prédiction collaborative par
+un réseau de neurones \cite{afoudi2021hybrid}. Le learning-to-rank, notamment LambdaMART
+\cite{burges2010} implémenté dans LightGBM \cite{ke2017}, apprend à réordonner une liste à
+partir de caractéristiques hétérogènes. \emph{Limite :} poids et ordonnanceurs sont appris
+sur une distribution donnée ; leur robustesse à un changement de distribution est rarement
+mesurée \cite{quionero2009}.
+
+\subsection{Recommandation d'emplois et de métiers}
+Les systèmes de recommandation d'emplois sont surtout étudiés sur des journaux
+d'interactions de plateformes \cite{kenthapadi2017,deruijt2021}. Les nomenclatures comme
+O*NET servent de référentiel de métiers et de compétences \cite{onet} ; Alonso et al.
+repèrent par exemple les compétences O*NET dans les CV avec des transformers pour apparier CV
+et offres \cite{alonso2025}. Ces nomenclatures sont cependant rarement utilisées comme
+\emph{unique} source d'apprentissage d'un recommandeur et confrontées à de vrais candidats. \emph{Limite :} les évaluations portent sur des données propriétaires ou de même
+distribution que l'entraînement.
+
+\subsection{Synthèse des limites}
+Au-delà des limites propres à chaque famille, quatre limites transversales motivent ce
+travail (tableau~\ref{tab:limites}).
+
+\begin{tablelarge}[t]
+\centering
+\caption{Limites de l'existant et objectifs correspondants.}\label{tab:limites}
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+Limite de l'existant & Objectif visé \\
+\midrule
+\textbf{L1} Chaque famille est évaluée isolément, sur ses propres données (souvent des films)
+et métriques ; il n'existe pas de base commune de comparaison pour la recommandation de métiers. &
+\textbf{O1} Comparer neuf méthodes de toutes les familles dans un pipeline unique (même
+catalogue, même entrée, mêmes métriques). \\[3pt]
+\textbf{L2} Le filtrage collaboratif, le deep learning et le learning-to-rank supposent un
+historique d'interactions, absent dans de nombreux contextes. &
+\textbf{O2} Construire toutes les méthodes à partir d'O*NET seul : matrice métiers ×
+technologies comme interactions implicites, pseudo-candidats comme exemples étiquetés. \\[3pt]
+\textbf{L3} L'évaluation se fait souvent sur la distribution d'entraînement, ce qui surestime
+les méthodes qui s'y ajustent. &
+\textbf{O3} Évaluer uniquement sur de vrais candidats (JTH), séparés strictement de
+l'entraînement, selon deux scénarios ; mesurer l'écart avec la validation O*NET. \\[3pt]
+\textbf{L4} Les petites différences sont rapportées sans incertitude ni référence simple ;
+l'effet des choix de conception est rarement isolé. &
+\textbf{O4} Rapporter métriques de rang et couverture avec intervalles de confiance, tests
+appariés, références (hasard, popularité) et études d'ablation. \\
+\bottomrule
+\end{tabularx}
+\end{tablelarge}
+
+% ----------------------------------------------------------------------
+\section{Objectif}\label{sec:objectif}
+
+L'objectif général est de lever les limites L1 à L4 en fournissant une comparaison contrôlée,
+reproductible et statistiquement prudente des familles de recommandation dans un cadre
+« entraînement O*NET, évaluation JTH ». Il se décline en quatre objectifs opérationnels
+(tableau~\ref{tab:limites}) et trois questions :
+\begin{itemize}
+\item \textbf{RQ1 :} quand tout est appris sur O*NET, quelle famille retrouve le mieux le
+métier réel d'un candidat ?
+\item \textbf{RQ2 :} les performances mesurées sur O*NET (pseudo-candidats) prédisent-elles
+les performances sur de vrais candidats ?
+\item \textbf{RQ3 :} quels choix de conception comptent le plus, et à quel coût ?
+\end{itemize}
+
+Les contributions sont : (i) un benchmark de neuf méthodes et d'une référence aléatoire dans
+un pipeline commun ; (ii) une adaptation du filtrage collaboratif et des méthodes supervisées
+à une base de connaissances sans utilisateurs (matrice métiers × technologies,
+pseudo-candidats) ; (iii) un protocole d'évaluation sur 26\,832 et 1\,595 candidats réels,
+avec tests appariés ; (iv) une mesure explicite de l'écart de domaine entre validation O*NET
+et évaluation JTH ; (v) un réseau de graphes (LightGCN) appris par prédiction de liens sur le graphe O*NET, sans
+pseudo-candidats ; (vi) une évaluation complémentaire au niveau des groupes de métiers O*NET ;
+(vii) deux études d'ablation (versions successives et retrait ou ajout de composants de
+l'hybride) ; (viii) une application web qui explique chaque recommandation.
+
+% ----------------------------------------------------------------------
+\section{Méthode}\label{sec:methode}
+
+Pour atteindre O1 à O4, nous construisons un pipeline dans lequel le catalogue, la
+représentation des candidats et les métriques sont identiques pour toutes les méthodes ;
+seule la fonction de score varie (figure~\ref{fig:pipeline}).
+
+\subsection{Données}
+
+\paragraph{O*NET 31.0 (entraînement).} Sur les 1\,016 fiches, nous retenons les 910 métiers
+éligibles à la recommandation. Chaque métier $o$ est décrit par un titre, une description, un
+vecteur $\mathbf{c}_o \in \mathbb{R}^{35}$ des 35 compétences O*NET (importance × niveau,
+normalisés) et la liste de ses technologies. Nous construisons la matrice
+$R \in \mathbb{R}^{910 \times 8\,645}$ métiers × technologies (31\,188 entrées non nulles),
+avec $R_{oj} = 1 + \mathbb{1}[\text{hot}] + \mathbb{1}[\text{in demand}]$ si le métier $o$
+utilise la technologie $j$ : les drapeaux « hot » et « in demand » d'O*NET signalent les
+technologies fréquentes dans les offres d'emploi.
+
+\paragraph{JTH (évaluation).} Le jeu JTH v1.0 \cite{jth} contient 37\,554 candidats,
+6\,011 offres et 42\,288 parcours de recrutement (France, 2018--2025, licence CC~BY-NC~4.0).
+L'entrée du modèle est l'union de cinq champs de compétences (compétences saisies, compétences
+techniques, langages, outils, compétences comportementales). Le métier déclaré
+(\texttt{job\_category}) n'est jamais donné en entrée. Il est traduit en codes O*NET par une
+table de 84 rôles (71 repris du projet CareerMatch d'origine, 13 ajoutés pour les rôles
+fréquents non couverts).
+
+\paragraph{Scénarios d'évaluation.} \textbf{E1 (métier déclaré)} : 26\,832 candidats dont le
+métier est traduisible et dont au moins une compétence est reconnue ; 32 métiers cibles
+distincts, dont Software Developers pour 47,9\,\% des candidats. \textbf{E2 (candidatures)} :
+1\,595 candidats ayant progressé dans au moins un recrutement ; les métiers des offres
+concernées sont pertinents avec un gain gradué (1 = CV envoyé, 2 = entretien, 3 = offre) ;
+15 métiers cibles, dont Software Developers pour 56,1\,\%. Le tableau~\ref{tab:corpus}
+résume les données.
+
+\begin{table}[t]
+\centering
+\caption{Données utilisées.}\label{tab:corpus}
+\small
+\begin{adjustbox}{max width=\linewidth}\begin{tabular}{@{}lr@{}}
+\toprule
+\multicolumn{2}{@{}l}{\textit{O*NET 31.0 (entraînement)}} \\
+Métiers éligibles & 910 \\
+Compétences par métier & 35 \\
+Technologies distinctes & 8\,645 \\
+Liens métier--technologie & 31\,188 \\
+\midrule
+\multicolumn{2}{@{}l}{\textit{JTH v1.0 (évaluation)}} \\
+Candidats / offres / parcours & 37\,554 / 6\,011 / 42\,288 \\
+E1 : candidats (métiers cibles) & 26\,832 (32) \\
+E2 : candidats (métiers cibles) & 1\,595 (15) \\
+Compétences par candidat (médiane) & 13 \\
+Compétences reconnues (techno / transverses) & 69,2\,\% / 17,9\,\% \\
+\midrule
+\multicolumn{2}{@{}l}{\textit{Pseudo-candidats O*NET}} \\
+train / tune / ltr / val & 136\,502 / 27\,237 / 27\,237 / 13\,655 \\
+\bottomrule
+\end{tabular}\end{adjustbox}
+\end{table}
+
+\paragraph{Vecteur candidat.} Chaque compétence est normalisée (minuscules, alias :
+\emph{react.js} → \emph{react}), puis reliée à O*NET de deux façons. Une compétence
+transverse (\emph{communication}, \emph{teamwork}…) active une ou plusieurs des 35
+compétences O*NET par un dictionnaire écrit à partir des définitions O*NET. Une compétence
+technique est reliée aux technologies O*NET dont les mots la contiennent (\emph{python} →
+« Python ») ; si elle en touche $m$, chacune reçoit le poids $1/m$, et au-delà de 40 elle est
+jugée trop vague. Sur un échantillon de 78\,024 mentions de compétences, 87,1\,\% sont
+reconnues (69,2\,\% comme technologies, 17,9\,\% comme compétences transverses) ; un candidat
+a en médiane 8 technologies reconnues.
+
+\paragraph{Pseudo-candidats O*NET.} O*NET ne contient aucun candidat. Pour entraîner les
+méthodes supervisées, nous simulons des profils à partir des fiches (algorithme~\ref{alg:pseudo}).
+Le nombre de pseudo-candidats par métier suit la demande mesurée par O*NET (technologies
+« in demand » et « hot »), et quatre lots disjoints sont tirés avec des graines différentes :
+\emph{train} (réseau de neurones), \emph{tune} (poids de l'hybride), \emph{ltr} (LambdaMART)
+et \emph{val} (validation et arrêt précoce). Aucun hyperparamètre n'est réglé sur JTH.
+
+\begin{algorithm}[t]
+\caption{Génération des pseudo-candidats O*NET}\label{alg:pseudo}
+\small
+\KwIn{matrice $R$ ; importances $I_{o,s}$ ; popularité $\pi_j$ des technologies ; demande $\delta_o$ des métiers}
+\KwOut{profils étiquetés $(x, o)$}
+$\omega_o \leftarrow (1+\delta_o)^{1{,}5}$ ;\quad
+$n_o \leftarrow n_{\min} + (N - 910\,n_{\min})\,\omega_o / \textstyle\sum_{o'}\omega_{o'}$\;
+\ForEach{métier $o$}{
+  \For{$i \leftarrow 1$ \KwTo $n_o$}{
+    $k \sim \mathcal{U}\{2,\dots,12\}$\;
+    tirer $k$ technologies de $o$ avec $p_j \propto R_{oj}^2\,\pi_j^{1/2}$\;
+    avec prob. 0,5 : ajouter 1 à 3 outils parmi les 60 plus répandus (bruit)\;
+    $g \sim \mathcal{U}\{0,\dots,4\}$\;
+    tirer $g$ compétences parmi les 12 plus importantes de $o$, avec $p_s \propto I_{o,s}^2$\;
+    avec prob. 0,3 : ajouter 2 compétences transverses au hasard\;
+    émettre le profil $x$ avec l'étiquette $o$\;
+  }
+}
+\end{algorithm}
+
+\subsection{Architecture}
+
+\begin{figurelarge}[t]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  node distance=5mm and 7mm,
+  box/.style={draw, rounded corners=2pt, align=center, font=\small, minimum height=10mm, text width=26mm, fill=white},
+  bo/.style={box, draw=onet, fill=onet!8},
+  bj/.style={box, draw=jth, fill=jth!10},
+  bm/.style={box, draw=black!60, fill=grisclair, text width=34mm},
+  arr/.style={-{Stealth[length=2mm]}, thick, black!70}]
+\node[bo] (onet) {O*NET 31.0\\\footnotesize 910 métiers};
+\node[bo, right=of onet] (prep) {Préparation\\des métiers};
+\node[bo, right=of prep] (vec) {Vecteurs métiers\\\footnotesize 35 compétences, $R$};
+\node[bo, below=of prep] (pseudo) {Pseudo-candidats\\\footnotesize algorithme~\ref{alg:pseudo}};
+\node[bm, right=12mm of vec, yshift=-7.5mm, text width=38mm, minimum height=30mm] (models) {\textbf{Modèles appris}\\\textbf{sur O*NET}\\[3pt]\footnotesize
+M1 Popularité\\ M2, M3 Contenu\\ M4, M5 Filtrage collaboratif\\ M6 Deep learning\\ M7 Hybride\\ M8 LambdaMART\\ M9 GNN};
+\node[bj, below=14mm of pseudo] (jth) {JTH\\\footnotesize compétences seules};
+\node[bj, left=of jth] (jthraw) {JTH v1.0\\\footnotesize 37\,554 candidats};
+\node[bj, right=of jth] (cand) {Vecteurs candidats\\\footnotesize espace O*NET};
+\node[box, right=12mm of cand, text width=24mm] (topk) {Score des 910 métiers\\Top-$K$};
+\node[bj, right=of topk, text width=22mm] (eval) {Évaluation\\\footnotesize E1, E2};
+\node[bj, below=6mm of eval, text width=22mm] (truth) {Vérité terrain\\\footnotesize métier,\\\footnotesize candidatures};
+\draw[arr] (onet) -- (prep); \draw[arr] (prep) -- (vec); \draw[arr] (prep) -- (pseudo);
+\draw[arr] (vec) -- (models.west|-vec); \draw[arr] (pseudo) -- (models.west|-pseudo);
+\draw[arr] (jthraw) -- (jth); \draw[arr] (jth) -- (cand); \draw[arr] (cand) -- (topk);
+\draw[arr] (models) -- (topk); \draw[arr] (topk) -- (eval); \draw[arr] (truth) -- (eval);
+\draw[arr, dashed, jth] (jthraw.south) |- (truth.west);
+\begin{scope}[on background layer]
+\node[fit=(onet)(prep)(vec)(pseudo)(models), draw=onet, dashed, rounded corners, inner sep=3mm, label={[onet,font=\footnotesize\bfseries]above left:Entraînement : O*NET uniquement}] {};
+\end{scope}
+\end{tikzpicture}}
+\caption{Pipeline. En bleu : tout ce qui est appris provient d'O*NET. En orange : JTH, utilisé
+seulement pour construire les vecteurs candidats (compétences) et la vérité terrain.}
+\label{fig:pipeline}
+\end{figurelarge}
+
+Toutes les méthodes produisent une matrice de scores $S \in \mathbb{R}^{n\times 910}$ pour
+$n$ candidats ; on note $\mathbf{x}$ le vecteur des technologies d'un candidat (pondérées par
+$1/m$) et $\mathbf{g} \in \{0,1\}^{35}$ ses compétences O*NET.
+
+\paragraph{M1 : popularité.} Score identique pour tous :
+$s_o = 2\log(1+\text{indemand}_o) + \log(1+\text{hot}_o)$. C'est une popularité calculée sur
+O*NET, et non sur JTH.
+
+\paragraph{M2 : contenu TF-IDF.} Le document d'un métier concatène son titre (trois fois),
+sa description, ses technologies et ses dix compétences principales ; le document du candidat
+est la liste de ses compétences. Avec des unigrammes et bigrammes TF-IDF (tf sous-linéaire),
+le score utilise une normalisation de longueur pivotée \cite{singhal1996} :
+\begin{equation}
+s_o = \frac{\mathbf{q}^\top \mathbf{d}_o}{\lVert\mathbf{q}\rVert\,\lVert\mathbf{d}_o\rVert^{\gamma}},
+\qquad \gamma = 0{,}5,
+\end{equation}
+où $\gamma = 1$ redonne le cosinus classique. La valeur de $\gamma$ est choisie sur la
+validation O*NET (section~\ref{sec:ablation}).
+
+\paragraph{M3 : contenu « compétences ».} Le candidat est projeté dans l'espace des 35
+compétences : chaque technologie $j$ reçoit le profil moyen des métiers qui l'utilisent,
+$\mathbf{t}_j = \sum_o \tilde{R}_{oj}\,\mathbf{c}_o$ ($\tilde R$ normalisée par colonne), et
+$\mathbf{v} = \widehat{\mathbf{t}}(\mathbf{x}) + 0{,}5\,\widehat{\mathbf{g}}$ (vecteurs centrés
+et normés). Le score est le cosinus entre $\mathbf{v}$ et $\mathbf{c}_o - \bar{\mathbf{c}}$.
+
+\paragraph{M4 : filtrage collaboratif item-kNN.} Les métiers jouent le rôle des
+utilisateurs et les technologies celui des items. La similarité item-item est le cosinus des
+colonnes de $R$, restreinte aux $k=30$ plus proches voisins ($S_{\text{kNN}}$). Le profil du
+candidat est enrichi par les technologies voisines puis comparé aux métiers avec une
+pondération IDF et une normalisation pivotée ($\gamma = 0{,}9$) :
+$\mathbf{x}' = \mathbf{x} + \beta\,\mathbf{x}S_{\text{kNN}}$, $\beta = 0{,}5$.
+
+\paragraph{M5 : factorisation ALS.} Factorisation implicite de $R$ \cite{hu2008} avec
+confiance $C = 1 + \alpha R$ ($\alpha = 10$), 64 facteurs, régularisation $\lambda = 0{,}1$
+et 12 itérations. Un candidat est projeté par \emph{fold-in} :
+\begin{equation}
+\mathbf{u} = (V^\top C_u V + \lambda I)^{-1} V^\top C_u\,\mathbf{p}_u,\qquad s_o = \cos(\mathbf{u}, \mathbf{U}_o).
+\end{equation}
+
+\paragraph{M6 : deep learning two-tower.} La tour candidat combine un sac d'embeddings de
+technologies (dimension 128) et une projection de $\mathbf{g}$, suivis d'un MLP ; la tour
+métier combine un embedding propre au métier, $\mathbf{c}_o$ et la moyenne des embeddings de
+ses technologies (partagés). Le score est un produit scalaire de vecteurs normés multiplié
+par une température apprise. L'entraînement minimise l'entropie croisée sur les 910 métiers
+avec des cibles adoucies (0,9 sur le métier, 0,1 réparti sur son groupe O*NET détaillé) :
+AdamW, lot de 512, 8 époques, \emph{dropout} de 20\,\% sur les technologies, meilleure époque
+retenue sur la validation O*NET.
+
+\paragraph{M7 : hybride pondéré.} Les scores des méthodes M1 à M6 sont centrés-réduits par
+candidat puis combinés : $s_o = \sum_m w_m z_{m,o}$, avec $w \geq 0$, $\sum_m w_m = 1$. Les
+poids sont appris par recherche aléatoire (400 tirages de Dirichlet) puis descente par
+coordonnées sur le lot \emph{tune}, en maximisant le NDCG@10. Poids obtenus : DL 0,732 ;
+TF-IDF 0,149 ; ALS 0,084 ; item-kNN 0,035 ; compétences et popularité 0.
+
+\paragraph{M8 : learning-to-rank LambdaMART.} Le TF-IDF sélectionne les 50 meilleurs métiers ;
+LightGBM LambdaRank \cite{burges2010,ke2017} les réordonne à partir de 21 caractéristiques :
+score et rang de chacune des six méthodes, score hybride, part des technologies du candidat
+utilisées par le métier, adéquation des compétences, taille et demande du métier. Les
+étiquettes sont graduées (3 = métier d'origine, 1 = même groupe O*NET détaillé). Arrêt
+précoce sur le lot \emph{val} (167 arbres).
+
+\paragraph{M9 : réseau de graphes LightGCN.} Nous construisons le graphe hétérogène O*NET :
+910 nœuds métiers, 8\,645 nœuds technologies et 35 nœuds compétences, reliés par les arêtes
+métier--technologie (poids $R_{oj}$) et métier--compétence (importance $\geq 3$, poids
+importance/5). LightGCN \cite{he2020} propage des embeddings sur ce graphe sans
+transformation non linéaire : $E^{(l+1)} = \hat{A}E^{(l)}$, avec $\hat A$ la matrice
+d'adjacence normalisée symétriquement, et l'embedding final est la moyenne des couches
+$0$ à $L$. L'apprentissage est une \emph{prédiction de liens} \cite{afoudi2023} avec une perte
+BPR \cite{rendle2009} à deux termes : pour une arête $(o, i)$, le métier $o$ doit préférer
+son item $i$ à un item tiré au hasard, et l'item $i$ doit préférer son métier $o$ à un
+métier tiré au hasard ; ce second terme apprend à distinguer les métiers entre eux, ce qui est
+la tâche utile ici. \textbf{Aucun pseudo-candidat n'est utilisé.} Un candidat est un nouveau
+nœud relié à ses technologies et compétences : son embedding est la moyenne pondérée des
+embeddings de ses items, et $s_o = \mathbf{u}^\top \mathbf{e}_o$. Une grille sur la
+validation O*NET (couches $\in\{1,2,3\}$, dimension $\in\{64,128\}$) retient 3 couches et
+la dimension 128 ; Adam (pas 0,02), 300 époques, arrêt précoce sur la validation O*NET.
+
+Le tableau~\ref{tab:params} récapitule les paramètres, tous figés sur O*NET avant
+l'évaluation finale.
+
+\begin{table}[t]
+\centering
+\caption{Paramètres du benchmark (réglés sur O*NET uniquement).}\label{tab:params}
+\small
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+\toprule
+Élément & Valeur \\
+\midrule
+Catalogue & 910 métiers O*NET éligibles \\
+M2 TF-IDF & uni+bigrammes, tf sous-linéaire, $\gamma = 0{,}5$ \\
+M4 item-kNN & $k = 30$, $\beta = 0{,}5$, IDF, $\gamma = 0{,}9$ \\
+M5 ALS & 64 facteurs, $\lambda = 0{,}1$, $\alpha = 10$, 12 itér. \\
+M6 two-tower & dim.\ 128, MLP 256, AdamW, 8 époques \\
+M7 hybride & 6 composants, poids appris sur \emph{tune} \\
+M8 LambdaMART & top-50 TF-IDF, 21 caract., gains (0,1,3,7) \\
+M9 LightGCN & 3 couches, dim.\ 128, BPR à deux termes \\
+Pertinence & E1 binaire ; E2 graduée (1, 2, 3) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Métriques d'évaluation}
+
+Pour un candidat $q$, soit $\mathcal{R}_q$ l'ensemble des métiers pertinents et $r_q$ le rang
+du premier d'entre eux. Nous mesurons le taux de succès
+$\mathrm{HR}@k = \frac{1}{|Q|}\sum_q \mathbb{1}[r_q \leq k]$, le rang réciproque moyen
+$\mathrm{MRR} = \frac{1}{|Q|}\sum_q 1/r_q$ (sur tout le catalogue), le
+$\mathrm{NDCG}@k$ \cite{jarvelin2002} avec gains $2^{g}-1$, la $\mathrm{MAP}@10$, le
+$\mathrm{Recall}@10$ et le rang médian. Quand plusieurs métiers ont le même score, $r_q$ et
+le MRR sont calculés en espérance sous un départage aléatoire des ex aequo. La
+\emph{couverture}@10 est la part des 910 métiers qui apparaissent au moins une fois dans un
+top~10 \cite{ge2010}.
+
+\paragraph{Niveau des groupes.} Plusieurs métiers O*NET sont très proches (Software
+Developers, Computer Programmers, Web Developers). Nous mesurons donc aussi les performances au
+niveau des groupes O*NET : le score d'un groupe est le meilleur score de ses métiers, et un
+groupe est pertinent s'il contient un métier pertinent. Nous utilisons le groupe
+\emph{détaillé} (6 premiers caractères du code, par exemple 15-125 : 438 groupes) et le
+groupe \emph{mineur} (15-12 : 110 groupes).
+
+\paragraph{Incertitude.} Les intervalles de confiance à 95\,\% sont obtenus par bootstrap
+sur les candidats \cite{efron1993} ; les écarts entre méthodes sont testés par bootstrap
+apparié (2\,000 tirages, graine fixe), avec une correction de Bonferroni pour les neuf
+comparaisons à une même référence.
+
+\paragraph{Coûts.} Temps d'entraînement, latence de score par candidat et taille du modèle,
+mesurés sur un processeur à deux cœurs sans GPU.
+
+% ----------------------------------------------------------------------
+\section{Résultats}\label{sec:resultats}
+
+Tous les chiffres proviennent des scripts \texttt{evaluate.py} et
+\texttt{analyse\_article.py} du dépôt.
+
+\subsection{Performance globale (E1)}
+
+\begin{tablelarge}[t]
+\centering
+\caption{Performance sur JTH, scénario E1 (26\,832 candidats). Gras : meilleur score parmi
+les méthodes (hors hasard). IC : intervalle de confiance à 95\,\% du NDCG@10.}\label{tab:e1}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{adjustbox}{max width=\linewidth}\begin{tabular}{@{}lccccccccccc@{}}
+\toprule
+Méthode & HR@1 & HR@5 & HR@10 & NDCG@10 & IC 95\,\% & MRR & MAP@10 & Rec.@10 & Couv.@10 & Rang méd. \\
+\midrule
+\tabinput{tables/tab_e1.tex}
+\bottomrule
+\end{tabular}\end{adjustbox}
+\end{tablelarge}
+
+Le tableau~\ref{tab:e1} montre que le contenu TF-IDF (M2) obtient les meilleurs scores sur
+toutes les métriques de rang : NDCG@10 de 0,478, métier réel en première position pour
+29,4\,\% des candidats et dans le top~10 pour 78,6\,\%. L'hybride (M7, 0,432) et le GNN
+(M9, 0,431) suivent à égalité, puis LambdaMART (M8, 0,401). La popularité (M1, 0,354) devance
+encore le deep learning (M6, 0,347) et l'item-kNN (M4, 0,329). Les intervalles de confiance sont étroits (environ $\pm$0,004) grâce
+au nombre de candidats. La figure~\ref{fig:ndcg} compare les deux scénarios.
+
+\begin{figurelarge}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/ndcg_modeles.pdf}
+\caption{NDCG@10 de chaque méthode pour les scénarios E1 (plein) et E2 (hachuré).}
+\label{fig:ndcg}
+\end{figurelarge}
+
+Le tableau~\ref{tab:tests} teste les écarts à la popularité. En E1, M2, M7, M8 et M9 sont
+significativement meilleurs, et M4, M5 et M6 significativement moins bons, même après
+correction de Bonferroni. Contre M2 en E1, tous les écarts sont significatifs : l'hybride perd
+0,046 [0,043 ; 0,049], le GNN 0,047 et LambdaMART 0,077.
+
+\begin{tablelarge}[t]
+\centering
+\caption{Écart de NDCG@10 par rapport à la popularité (M1), bootstrap apparié (IC à 95\,\%).
+Gras : significatif après correction de Bonferroni.}\label{tab:tests}
+\small
+\setlength{\tabcolsep}{12pt}
+\begin{adjustbox}{max width=\linewidth}\begin{tabular}{@{}lcc@{}}
+\toprule
+Méthode & E1 & E2 \\
+\midrule
+\tabinput{tables/tab_tests.tex}
+\bottomrule
+\end{tabular}\end{adjustbox}
+\end{tablelarge}
+
+\subsection{Comparaison aux références}
+
+Le hasard place le métier réel dans le top~10 pour 1,8\,\% des candidats ; M2 en atteint
+78,6\,\%, soit un facteur 44. La popularité est une référence forte (HR@10 = 0,656) parce que
+JTH est concentré sur l'informatique : ses trois premiers métiers (Web Developers, Database
+Administrators, Software Developers) couvrent à eux seuls une grande partie des cibles. Elle
+propose pourtant la même liste à tous : sa couverture@10 est de 1,1\,\%, contre 66,4\,\% pour
+M2 et 53,0\,\% pour M7. La figure~\ref{fig:hrk} montre la marche caractéristique de la
+popularité au rang 3 (arrivée de Software Developers) puis son plateau, alors que les
+méthodes personnalisées continuent de progresser jusqu'à $k = 20$ (M2 : 0,873).
+
+\begin{figurelarge}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/hr_at_k.pdf}
+\caption{Hit Rate@$k$ en fonction de $k$. La popularité (pointillés) progresse par paliers
+puis plafonne.}
+\label{fig:hrk}
+\end{figurelarge}
+
+\subsection{Scénario E2 : candidatures réussies}
+
+\begin{tablelarge}[t]
+\centering
+\caption{Performance sur JTH, scénario E2 (1\,595 candidats, pertinence graduée).}\label{tab:e2}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{adjustbox}{max width=\linewidth}\begin{tabular}{@{}lccccccccccc@{}}
+\toprule
+Méthode & HR@1 & HR@5 & HR@10 & NDCG@10 & IC 95\,\% & MRR & MAP@10 & Rec.@10 & Couv.@10 & Rang méd. \\
+\midrule
+\tabinput{tables/tab_e2.tex}
+\bottomrule
+\end{tabular}\end{adjustbox}
+\end{tablelarge}
+
+En E2 (tableau~\ref{tab:e2}), le GNN obtient le meilleur NDCG@10 (0,510) et le meilleur HR@1
+(0,305), devant M2 (0,496), M7 (0,442), M1 (0,410) et M8 (0,408). L'écart entre le GNN et le
+TF-IDF, +0,014 [$-$0,001 ; 0,030], n'est pas significatif : les deux modèles sont à égalité.
+Les intervalles sont plus larges qu'en E1 ($\pm$0,016 environ) et l'écart entre LambdaMART et
+la popularité n'est plus significatif (tableau~\ref{tab:tests}). La popularité est plus forte
+qu'en E1 car Software Developers y représente 56,1\,\% des cibles.
+
+\subsection{Écart de domaine : O*NET contre JTH}\label{sec:domaine}
+
+\begin{table}[t]
+\centering
+\caption{Validation interne sur 13\,655 pseudo-candidats O*NET et évaluation JTH (E1) :
+NDCG@10 et rang de chaque méthode.}\label{tab:onet}
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{adjustbox}{max width=\linewidth}\begin{tabular}{@{}lccccc@{}}
+\toprule
+ & \multicolumn{3}{c}{Validation O*NET} & \multicolumn{2}{c}{JTH E1} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-6}
+Méthode & HR@10 & NDCG@10 & rang & NDCG@10 & rang \\
+\midrule
+\tabinput{tables/tab_onet.tex}
+\bottomrule
+\end{tabular}\end{adjustbox}
+\end{table}
+
+Sur les pseudo-candidats O*NET (tableau~\ref{tab:onet}), l'ordre est presque inversé :
+l'hybride (0,615) et LambdaMART (0,609) sont en tête, puis le deep learning (0,584), tandis
+que le TF-IDF n'est que quatrième (0,462). Sur JTH, le TF-IDF passe premier et le deep
+learning sixième ; la popularité, inutile sur des pseudo-candidats uniformes (9\textsuperscript{e}),
+remonte au 5\textsuperscript{e} rang. La figure~\ref{fig:domaine} montre que toutes les
+méthodes entraînées sur des pseudo-candidats sont sous la diagonale : elles perdent entre 0,18
+et 0,24 point de NDCG en passant aux vrais candidats, contre $+0{,}016$ pour le TF-IDF, qui
+n'apprend rien de supervisé. Le GNN est le seul modèle appris au-dessus de la diagonale :
+septième sur O*NET (0,343), il passe troisième sur JTH (0,431), soit $+0{,}088$. Il n'utilise
+aucun pseudo-candidat et n'apprend que la structure du graphe O*NET, ce qui l'expose moins à
+l'écart de distribution.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\figcol]{figs/ecart_domaine.pdf}
+\caption{NDCG@10 sur la validation O*NET (abscisse) contre NDCG@10 sur JTH (ordonnée).
+Sous la diagonale : la méthode perd en passant aux vrais candidats ; au-dessus (GNN), elle
+gagne.}
+\label{fig:domaine}
+\end{figure}
+
+\subsection{Effet de la richesse du profil}
+
+La figure~\ref{fig:richesse} découpe E1 selon le nombre de technologies reconnues dans le
+profil. Toutes les méthodes progressent avec la richesse du profil. Pour les profils pauvres
+(0 à 3 technologies, 5\,316 candidats), l'hybride (0,362) égale le TF-IDF (0,359) et domine
+nettement la popularité (0,153) : combiner plusieurs signaux aide quand l'information est
+rare. Le GNN y est faible (0,174), car l'embedding d'un candidat est alors la moyenne de très
+peu d'items. À l'inverse, pour les profils riches (13 technologies ou plus), le GNN devient le
+meilleur modèle (0,630), devant le TF-IDF (0,590) et l'hybride (0,542).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\figcol]{figs/richesse.pdf}
+\caption{NDCG@10 (E1) selon le nombre de technologies reconnues dans le profil.}
+\label{fig:richesse}
+\end{figure}
+
+\subsection{Résultats par métier}
+
+La figure~\ref{fig:metier} donne le HR@10 pour les huit métiers cibles les plus fréquents.
+La popularité réussit parfaitement sur les trois métiers de sa liste et échoue presque
+toujours ailleurs (Project Management Specialists : 0,05 ; IT Project Managers : 0,08). Le
+TF-IDF reste au-dessus de 0,60 sauf pour Computer and Information Systems Managers (0,455),
+où l'hybride fait mieux (0,553). Le GNN est le meilleur modèle personnalisé pour Software
+Developers (0,906) mais le plus faible pour les métiers de gestion de projet (Project
+Management Specialists : 0,239). Les métiers de gestion, décrits par des compétences
+génériques, restent les plus difficiles.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\figcol]{figs/par_metier.pdf}
+\caption{HR@10 (E1) pour les huit métiers cibles les plus fréquents (effectif entre
+parenthèses).}
+\label{fig:metier}
+\end{figure}
+
+\subsection{Évaluation au niveau des groupes de métiers}
+
+\begin{tablelarge}[t]
+\centering
+\caption{Évaluation au niveau des groupes O*NET : groupe détaillé (438 groupes, par exemple
+15-125) et groupe mineur (110 groupes, par exemple 15-12).}\label{tab:groupes}
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{adjustbox}{max width=\linewidth}\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & \multicolumn{4}{c}{Groupe détaillé} & \multicolumn{2}{c}{Groupe mineur} \\
+\cmidrule(lr){2-5}\cmidrule(l){6-7}
+ & \multicolumn{3}{c}{E1} & E2 & E1 & E2 \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-5}\cmidrule(lr){6-6}\cmidrule(l){7-7}
+Méthode & HR@1 & HR@10 & NDCG@10 & NDCG@10 & NDCG@10 & NDCG@10 \\
+\midrule
+\tabinput{tables/tab_groupes.tex}
+\bottomrule
+\end{tabular}\end{adjustbox}
+\end{tablelarge}
+
+Au niveau du groupe détaillé (tableau~\ref{tab:groupes}), les scores montent nettement (M2 :
+0,623 au lieu de 0,478 en E1), car proposer un métier voisin du métier réel compte désormais
+comme un succès. Mais la popularité devient alors la méthode la plus forte en NDCG@10 (0,647 en
+E1, 0,745 en E2) : ses premiers métiers appartiennent au groupe 15-125 (développeurs et
+programmeurs), qui contient la majorité des cibles de JTH. L'hybride est la meilleure méthode
+personnalisée (0,641 en E1) et devient la meilleure méthode au niveau du groupe mineur (0,801 en
+E1, 0,866 en E2). Cette analyse confirme que l'apport des méthodes personnalisées sur JTH tient
+surtout à leur capacité à distinguer des métiers proches \emph{à l'intérieur} de
+l'informatique, ce que la popularité ne fait pas.
+
+\subsection{Coûts}
+
+\begin{table}[t]
+\centering
+\caption{Coûts (CPU à deux cœurs, sans GPU). Latence : temps de score moyen par candidat.
+L'hybride et LambdaMART incluent le calcul de leurs composants.}\label{tab:couts}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{adjustbox}{max width=\linewidth}\begin{tabular}{@{}llccc@{}}
+\toprule
+Méthode & Apprend sur & Entr. (s) & Lat. (ms) & Taille (Mo) \\
+\midrule
+\tabinput{tables/tab_couts.tex}
+\bottomrule
+\end{tabular}\end{adjustbox}
+\end{table}
+
+Le tableau~\ref{tab:couts} montre que tous les modèles s'entraînent en moins de deux minutes
+sur un processeur ordinaire, sauf le GNN (4,8 minutes) ; le pipeline complet prend environ
+9 minutes. La latence reste
+inférieure à 1~ms par candidat pour toutes les méthodes. Les méthodes les plus coûteuses
+(deep learning, hybride, LambdaMART, GNN) ne dépassent pas significativement le TF-IDF sur JTH : le meilleur modèle,
+M2, est aussi l'un des moins chers (0,4~s d'entraînement, 0,04~ms par candidat).
+
+\subsection{Exemples}
+
+Le tableau~\ref{tab:exemples} donne trois candidats d'E1 avec les trois premiers métiers de
+M2 et de M7. Les recommandations sont cohérentes avec les profils ; le deuxième exemple montre
+une limite des données O*NET : la fiche Blockchain Engineers liste beaucoup de technologies
+web courantes et remonte pour des profils de développeur.
+
+\begin{tablelarge}[t]
+\centering
+\caption{Exemples de recommandations (E1, trois premiers métiers).}\label{tab:exemples}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.15\linewidth}>{\raggedright\arraybackslash}p{0.2\linewidth}>{\raggedright\arraybackslash}p{0.2\linewidth}@{}}
+\toprule
+ & Compétences (extrait) & Métier réel & M2 TF-IDF & M7 Hybride \\
+\midrule
+\tabinput{tables/tab_exemples.tex}
+\bottomrule
+\end{tabularx}
+\end{tablelarge}
+
+% ----------------------------------------------------------------------
+\section{Discussion}\label{sec:discussion}
+
+\subsection{Bilan}
+\begin{itemize}
+\item \textbf{RQ1 : le contenu l'emporte, le graphe le rejoint.} Le TF-IDF avec
+normalisation pivotée est le meilleur modèle en E1 (0,478), significativement devant toutes les
+autres méthodes. En E2, le GNN (0,510) et le TF-IDF (0,496) sont à égalité statistique.
+L'hybride et le GNN battent la popularité dans les deux scénarios ; le filtrage collaboratif et
+le deep learning, seuls, restent en dessous.
+\item \textbf{RQ2 : la validation O*NET ne prédit pas la performance réelle.} Les méthodes
+entraînées sur des pseudo-candidats, en tête sur la validation O*NET, perdent 0,18 à 0,24
+point de NDCG sur JTH. Les pseudo-candidats reproduisent mal la façon dont un candidat décrit
+ses compétences (peu d'outils, très répandus) et ignorent la forte concentration de JTH sur
+l'informatique. Le GNN, appris seulement sur la structure du graphe O*NET, est le seul modèle
+appris qui progresse sur les vrais candidats : apprendre la structure de la base de
+connaissances généralise mieux qu'imiter des candidats simulés.
+\item \textbf{RQ3 : un seul choix de conception domine.} La normalisation de longueur
+pivotée fait passer le TF-IDF de 0,295 à 0,478 (section~\ref{sec:ablation}), pour un coût nul.
+Les méthodes plus coûteuses n'apportent pas de gain sur JTH.
+\item \textbf{La popularité est une référence indispensable.} Sans elle, l'item-kNN ou le
+deep learning sembleraient performants (HR@10 de 0,61 et 0,66) alors qu'ils ne battent pas
+une liste fixe de trois métiers.
+\item \textbf{Recommandation pratique.} Sans historique d'interactions, un modèle de contenu
+bien normalisé est une base solide et peu coûteuse ; l'hybride est utile pour les profils
+pauvres et pour expliquer les recommandations par plusieurs signaux.
+\end{itemize}
+
+\subsection{Limitations}
+\begin{itemize}
+\item \textbf{Vérité terrain approximative.} La correspondance des rôles JTH vers O*NET est
+faite à la main (84 rôles) ; certains choix sont discutables (par exemple \emph{embedded
+system engineer} → Software Developers), et plusieurs métiers O*NET voisins (Software
+Developers, Computer Programmers, Web Developers) se recouvrent.
+\item \textbf{Concentration de JTH.} JTH provient d'un cabinet de recrutement spécialisé :
+32 métiers cibles seulement, dont 47,9\,\% de Software Developers. Les résultats ne se
+généralisent pas à d'autres secteurs.
+\item \textbf{Pseudo-candidats.} Le générateur est une hypothèse de modélisation ; ses
+paramètres (nombre de technologies, bruit, pondération par la demande) ne sont pas appris.
+La pondération par la demande a été décidée après avoir observé, lors d'un premier essai, que
+la popularité était forte sur JTH.
+\item \textbf{Choix de version.} Le choix entre deux versions proches (v3 et v4,
+section~\ref{sec:ablation}) a été fait en regardant JTH ; l'écart concerné est d'environ
+0,015, les chiffres finaux peuvent donc être légèrement optimistes. Tous les hyperparamètres
+internes sont réglés sur O*NET.
+\item \textbf{Données O*NET.} Certaines fiches listent de nombreuses technologies sans
+rapport direct avec le cœur du métier (Blockchain Engineers, enseignants de technologie), ce
+qui produit quelques recommandations peu plausibles.
+\item \textbf{GNN.} Le GNN est faible sur les profils pauvres et sur les métiers de gestion ;
+sa configuration provient d'une petite grille (six combinaisons) et son entraînement est le plus
+long du benchmark.
+\item \textbf{Une seule configuration.} Pas d'embeddings de phrases pré-entraînés
+(par exemple des transformers, comme \cite{alonso2025}), une seule exécution pour les coûts.
+\end{itemize}
+
+\subsection{Étude d'ablation}\label{sec:ablation}
+
+\paragraph{Versions successives.} Le projet a connu quatre versions, toutes entraînées sur
+O*NET (tableau~\ref{tab:versions}, figure~\ref{fig:ablation}). \textbf{v1 → v2 :}
+normalisation de longueur pivotée. Le cosinus classique pénalisait les métiers ayant de longues
+listes de technologies (Software Developers en compte 430). Sur la validation O*NET, le
+NDCG@10 du TF-IDF passe de 0,464 ($\gamma = 1$) à 0,514 ($\gamma = 0{,}5$) et celui de
+l'item-kNN de 0,486 à 0,497 ($\gamma = 0{,}9$) (figure~\ref{fig:gamma}) ; sur JTH, le
+TF-IDF gagne 62\,\% (0,295 → 0,478). \textbf{v2 → v3 :} pseudo-candidats « randomisés »
+(préférence variable pour les outils répandus, en tirant l'exposant de $\pi_j$ dans
+$\{0{,}5 ; 1 ; 1{,}5\}$) et LambdaMART appliqué au top-50 du TF-IDF au lieu de celui de
+l'hybride. \textbf{v4 :} retour aux pseudo-candidats d'origine en gardant le nouveau premier
+étage.
+
+\begin{table}[t]
+\centering
+\caption{Ablation par versions : NDCG@10 sur JTH (v1 à v4).}\label{tab:versions}
+\small
+\setlength{\tabcolsep}{2.6pt}
+\begin{adjustbox}{max width=\linewidth}\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+ & \multicolumn{4}{c}{E1} & \multicolumn{4}{c}{E2} \\
+\cmidrule(lr){2-5}\cmidrule(l){6-9}
+Méthode & v1 & v2 & v3 & v4 & v1 & v2 & v3 & v4 \\
+\midrule
+\tabinput{tables/tab_versions.tex}
+\bottomrule
+\end{tabular}\end{adjustbox}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\figcol]{figs/gamma.pdf}
+\caption{Choix de l'exposant de longueur $\gamma$ sur la validation O*NET (pointillés : valeurs
+retenues).}
+\label{fig:gamma}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\figcol]{figs/ablation.pdf}
+\caption{NDCG@10 (E1) au fil des versions.}
+\label{fig:ablation}
+\end{figure}
+
+Les pseudo-candidats randomisés dégradent le deep learning ($-0{,}013$) et l'hybride
+($-0{,}013$) mais améliorent LambdaMART ($+0{,}017$) : l'hypothèse « favoriser les outils
+répandus rend les pseudo-candidats plus réalistes » n'est donc pas confirmée pour le réseau
+de neurones. Le changement de premier étage de LambdaMART (v2 → v4) apporte $+0{,}017$ en E1
+et $+0{,}011$ en E2.
+
+\IfFileExists{tables/tab_loo.tex}{%
+\paragraph{Retrait ou ajout de composants de l'hybride.} Nous retirons une méthode à la
+fois, ou ajoutons le GNN, réapprenons les poids sur O*NET (lot \emph{tune}) et mesurons sur
+JTH (tableau~\ref{tab:loo}).
+
+\begin{table}[t]
+\centering
+\caption{Ablation de l'hybride : NDCG@10 sur JTH après retrait d'un composant, ou ajout du
+GNN (écart à l'hybride complet). Poids réappris sur O*NET.}\label{tab:loo}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{adjustbox}{max width=\linewidth}\begin{tabular}{@{}lcc@{}}
+\toprule
+Composant retiré & E1 & E2 \\
+\midrule
+\tabinput{tables/tab_loo.tex}
+\bottomrule
+\end{tabular}\end{adjustbox}
+\end{table}
+\tabinput{tables/texte_loo.tex}
+}{}
+
+\paragraph{Ablations manquantes.} Les blocs suivants n'ont pas été retirés isolément : le
+bruit et la pondération par la demande des pseudo-candidats, le dictionnaire des compétences
+transverses, les cibles adoucies du réseau de neurones, et la table de correspondance des
+rôles (par exemple en évaluant au niveau des groupes O*NET).
+
+% ----------------------------------------------------------------------
+\section{Conclusion}
+
+Nous avons comparé neuf méthodes de recommandation de métiers, de toutes les familles,
+construites à partir de la seule base O*NET et évaluées sur 26\,832 et 1\,595 candidats réels
+du jeu JTH. Le filtrage basé sur le contenu TF-IDF, avec une normalisation de longueur
+pivotée, est le meilleur modèle en E1 (NDCG@10 = 0,478, métier réel dans le top~10 pour
+78,6\,\% des candidats) ; en E2, le réseau de graphes LightGCN le rejoint (0,510 contre 0,496,
+écart non significatif). L'hybride pondéré, le GNN et LambdaMART battent significativement la
+popularité ; le filtrage collaboratif sur la matrice métiers × technologies et le réseau
+two-tower ne la battent pas seuls.
+
+Deux enseignements ressortent. D'abord, une validation sur des données synthétiques peut
+inverser le classement réel : les méthodes supervisées, entraînées sur des pseudo-candidats,
+paient un écart de domaine que la validation interne ne révèle pas, alors que le GNN, qui
+apprend directement la structure du graphe O*NET, y échappe. Ensuite, un choix de
+conception simple et bien motivé (la normalisation de longueur) pèse davantage que la
+complexité du modèle.
+
+Les perspectives sont : rendre les pseudo-candidats plus proches des vrais profils (par
+exemple en imitant les formulations courtes qui correspondent à plusieurs entrées O*NET),
+utiliser des embeddings de phrases pré-entraînés \cite{alonso2025}, enrichir le graphe
+O*NET (connaissances, activités, métiers voisins) et combiner le GNN avec le contenu pour les
+profils pauvres \cite{afoudi2023}, et étendre l'évaluation à des jeux de
+données couvrant d'autres secteurs.
+
+\section*{Disponibilité et reproductibilité}
+\sloppy
+Le code, les données préparées, les modèles entraînés et les résultats sont fournis dans le
+dépôt associé : \url{https://github.com/Hajar-AC/CareerMatch}. Les scripts \texttt{train.py} (entraînement sur O*NET, environ 5 min),
+\texttt{evaluate.py} (évaluation sur JTH), \texttt{train\_gnn.py} (GNN),
+\texttt{analyse\_article.py} (tests appariés, coûts, analyses complémentaires) et
+\texttt{ablation\_hybride.py} reproduisent tous les chiffres ; les graines aléatoires sont fixées. Un test automatique vérifie que le code
+d'entraînement ne lit jamais les fichiers JTH. Les bibliothèques principales sont
+scikit-learn, PyTorch et LightGBM. L'application web (Flask) permet d'obtenir des
+recommandations expliquées à partir d'une liste de compétences ou d'un CV. JTH est distribué
+sous licence CC~BY-NC~4.0 et O*NET sous licence CC~BY~4.0.
+
+\appendix
+\section{Résultats complets}\label{ann:resultats}
+
+Le tableau~\ref{tab:annexe} complète les tableaux~\ref{tab:e1} et~\ref{tab:e2}.
+
+\begin{tablelarge}[t]
+\centering
+\caption{Métriques complémentaires pour les deux scénarios.}\label{tab:annexe}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{adjustbox}{max width=\linewidth}\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+Méthode & HR@1 & HR@3 & HR@5 & HR@20 & NDCG@1 & NDCG@5 & NDCG@20 & P@10 & Rec.@20 \\
+\midrule
+\tabinput{tables/tab_annexe.tex}
+\bottomrule
+\end{tabular}\end{adjustbox}
+\end{tablelarge}
+
+\section{Notations et acronymes}\label{ann:notations}
+
+\begin{table}[H]
+\centering
+\caption{Principales notations.}\label{tab:notations}
+\small
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+\toprule
+Symbole & Signification \\
+\midrule
+$R$ & matrice métiers × technologies (910 × 8\,645) \\
+$\mathbf{c}_o$ & vecteur des 35 compétences du métier $o$ \\
+$\mathbf{x}, \mathbf{g}$ & technologies et compétences O*NET d'un candidat \\
+$\gamma$ & exposant de normalisation de longueur \\
+$k, \beta$ & voisins et poids d'enrichissement (item-kNN) \\
+$\alpha, \lambda$ & confiance et régularisation (ALS) \\
+$w_m$ & poids de la méthode $m$ dans l'hybride \\
+$z_{m,o}$ & score centré-réduit de $m$ pour le métier $o$ \\
+$\mathcal{R}_q, r_q$ & métiers pertinents et rang du premier pour le candidat $q$ \\
+$\pi_j, \delta_o$ & popularité d'une technologie, demande d'un métier \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Acronymes utilisés.}\label{tab:acronymes}
+\small
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+\toprule
+Acronyme & Signification \\
+\midrule
+O*NET & Occupational Information Network \\
+JTH & Job Tracking History \\
+CB & Content-Based, filtrage basé sur le contenu \\
+CF & Collaborative Filtering, filtrage collaboratif \\
+kNN & k plus proches voisins \\
+ALS & Alternating Least Squares \\
+DL & Deep Learning, apprentissage profond \\
+LTR & Learning To Rank \\
+TF-IDF & Term Frequency -- Inverse Document Frequency \\
+HR@k & Hit Rate à $k$ \\
+MRR & Mean Reciprocal Rank \\
+NDCG & Normalized Discounted Cumulative Gain \\
+MAP & Mean Average Precision \\
+IC & intervalle de confiance \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ----------------------------------------------------------------------
+\begin{thebibliography}{99}
+\small
+\bibitem{afoudi2019} Y. Afoudi, M. Lazaar et M. Al Achhab, « Impact of Feature Selection on Content-Based Recommendation System », \emph{International Conference on Wireless Technologies, Embedded and Intelligent Systems (WITS)}, 2019, p.~1--6.
+\bibitem{afoudi2021kmeans} Y. Afoudi, M. Lazaar et M. Al Achhab, « Intelligent Recommender System Based on Unsupervised Machine Learning and Demographic Attributes », \emph{Simulation Modelling Practice and Theory}, vol.~107, 102198, 2021.
+\bibitem{afoudi2021hybrid} Y. Afoudi, M. Lazaar et M. Al Achhab, « Hybrid Recommendation System Combined Content-Based Filtering and Collaborative Prediction Using Artificial Neural Network », \emph{Simulation Modelling Practice and Theory}, vol.~113, 102375, 2021.
+\bibitem{afoudi2022} Y. Afoudi, M. Lazaar, M. Al Achhab et H. Omara, « Improved Content Based Filtering Using Unsupervised Machine Learning on Movie Recommendation », \emph{Proc.\ 5th Int.\ Conf.\ on Big Data and Internet of Things (BDIoT 2021)}, Springer, 2022, p.~543--555.
+\bibitem{afoudi2023} Y. Afoudi, M. Lazaar et S. Hmaidi, « An Enhanced Recommender System Based on Heterogeneous Graph Link Prediction », \emph{Engineering Applications of Artificial Intelligence}, vol.~124, 106553, 2023.
+\bibitem{alonso2025} R. Alonso, D. Dessì, A. Meloni et D. Reforgiato Recupero, « A Novel Approach for Job Matching and Skill Recommendation Using Transformers and the O*NET Database », \emph{Big Data Research}, 2025.
+\bibitem{burges2010} C. J. C. Burges, « From RankNet to LambdaRank to LambdaMART: An Overview », Microsoft Research, rapport technique MSR-TR-2010-82, 2010.
+\bibitem{burke2002} R. Burke, « Hybrid Recommender Systems: Survey and Experiments », \emph{User Modeling and User-Adapted Interaction}, vol.~12, n\textsuperscript{o}~4, p.~331--370, 2002.
+\bibitem{cano2019} E. Çano et M. Morisio, « Hybrid Recommender Systems: A Systematic Literature Review », \emph{Intelligent Data Analysis}, vol.~21, n\textsuperscript{o}~6, 2017 ; arXiv:1901.03888.
+\bibitem{covington2016} P. Covington, J. Adams et E. Sargin, « Deep Neural Networks for YouTube Recommendations », \emph{ACM RecSys}, 2016.
+\bibitem{deruijt2021} C. de Ruijt et S. Bhulai, « Job Recommender Systems: A Review », arXiv:2111.13576, 2021.
+\bibitem{efron1993} B. Efron et R. J. Tibshirani, \emph{An Introduction to the Bootstrap}, Chapman \& Hall, 1993.
+\bibitem{ge2010} M. Ge, C. Delgado-Battenfeld et D. Jannach, « Beyond Accuracy: Evaluating Recommender Systems by Coverage and Serendipity », \emph{ACM RecSys}, 2010.
+\bibitem{he2017} X. He, L. Liao, H. Zhang, L. Nie, X. Hu et T.-S. Chua, « Neural Collaborative Filtering », \emph{WWW}, 2017.
+\bibitem{he2020} X. He, K. Deng, X. Wang, Y. Li, Y. Zhang et M. Wang, « LightGCN: Simplifying and Powering Graph Convolution Network for Recommendation », \emph{ACM SIGIR}, 2020.
+\bibitem{herlocker2004} J. L. Herlocker, J. A. Konstan, L. G. Terveen et J. T. Riedl, « Evaluating Collaborative Filtering Recommender Systems », \emph{ACM TOIS}, vol.~22, n\textsuperscript{o}~1, 2004.
+\bibitem{hu2008} Y. Hu, Y. Koren et C. Volinsky, « Collaborative Filtering for Implicit Feedback Datasets », \emph{IEEE ICDM}, 2008.
+\bibitem{jarvelin2002} K. Järvelin et J. Kekäläinen, « Cumulated Gain-Based Evaluation of IR Techniques », \emph{ACM TOIS}, vol.~20, n\textsuperscript{o}~4, 2002.
+\bibitem{jth} « JTH (Job Tracking History) v1.0 — Dataset Card », juillet 2026, licence CC BY-NC 4.0.
+\bibitem{ke2017} G. Ke et al., « LightGBM: A Highly Efficient Gradient Boosting Decision Tree », \emph{NeurIPS}, 2017.
+\bibitem{kenthapadi2017} K. Kenthapadi, B. Le et G. Venkataraman, « Personalized Job Recommendation System at LinkedIn: Practical Challenges and Lessons Learned », \emph{ACM RecSys}, 2017.
+\bibitem{koren2009} Y. Koren, R. Bell et C. Volinsky, « Matrix Factorization Techniques for Recommender Systems », \emph{Computer}, vol.~42, n\textsuperscript{o}~8, 2009.
+\bibitem{linden2003} G. Linden, B. Smith et J. York, « Amazon.com Recommendations: Item-to-Item Collaborative Filtering », \emph{IEEE Internet Computing}, vol.~7, n\textsuperscript{o}~1, 2003.
+\bibitem{onet} National Center for O*NET Development, « O*NET 31.0 Database », U.S. Department of Labor, Employment and Training Administration, licence CC BY 4.0.
+\bibitem{pazzani2007} M. J. Pazzani et D. Billsus, « Content-Based Recommendation Systems », dans \emph{The Adaptive Web}, LNCS 4321, Springer, 2007.
+\bibitem{quionero2009} J. Quiñonero-Candela, M. Sugiyama, A. Schwaighofer et N. D. Lawrence (dir.), \emph{Dataset Shift in Machine Learning}, MIT Press, 2009.
+\bibitem{rendle2009} S. Rendle, C. Freudenthaler, Z. Gantner et L. Schmidt-Thieme, « BPR: Bayesian Personalized Ranking from Implicit Feedback », \emph{UAI}, 2009.
+\bibitem{resnick1994} P. Resnick, N. Iacovou, M. Suchak, P. Bergstrom et J. Riedl, « GroupLens: An Open Architecture for Collaborative Filtering of Netnews », \emph{ACM CSCW}, 1994.
+\bibitem{robertson2009} S. Robertson et H. Zaragoza, « The Probabilistic Relevance Framework: BM25 and Beyond », \emph{Foundations and Trends in Information Retrieval}, vol.~3, n\textsuperscript{o}~4, 2009.
+\bibitem{salton1988} G. Salton et C. Buckley, « Term-Weighting Approaches in Automatic Text Retrieval », \emph{Information Processing \& Management}, vol.~24, n\textsuperscript{o}~5, 1988.
+\bibitem{sarwar2001} B. Sarwar, G. Karypis, J. Konstan et J. Riedl, « Item-Based Collaborative Filtering Recommendation Algorithms », \emph{WWW}, 2001.
+\bibitem{schein2002} A. I. Schein, A. Popescul, L. H. Ungar et D. M. Pennock, « Methods and Metrics for Cold-Start Recommendations », \emph{ACM SIGIR}, 2002.
+\bibitem{singhal1996} A. Singhal, C. Buckley et M. Mitra, « Pivoted Document Length Normalization », \emph{ACM SIGIR}, 1996.
+\bibitem{wu2022} S. Wu, F. Sun, W. Zhang, X. Xie et B. Cui, « Graph Neural Networks in Recommender Systems: A Survey », \emph{ACM Computing Surveys}, vol.~55, n\textsuperscript{o}~5, 2022.
+\bibitem{yi2019} X. Yi et al., « Sampling-Bias-Corrected Neural Modeling for Large Corpus Item Recommendations », \emph{ACM RecSys}, 2019.
+\end{thebibliography}
